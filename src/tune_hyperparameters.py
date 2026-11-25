@@ -23,7 +23,12 @@ from sklearn.preprocessing import normalize
 # Pastikan src/ ada di path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from baseline_common import load_data, evaluate_rankings, RAW_DIR, RESULT_DIR
+from baseline_common import (
+    load_data,
+    evaluate_rankings,
+    load_items_train_only,
+    RESULT_DIR,
+)
 from config import (
     MF_SEARCH_SPACE,
     TFIDF_SEARCH_SPACE,
@@ -156,12 +161,10 @@ def tune_tfidf(train, validation, users, candidates, activity):
     print("=" * 60)
 
     results = []
-    items = pd.read_csv(RAW_DIR / "items.csv", dtype={"item_id": str})
+    items = load_items_train_only(train)
     text_cols = [c for c in ["title", "main_category", "categories", "features",
                               "description", "content_text_basic"] if c in items.columns]
     items["combined_text"] = items[text_cols].fillna("").astype(str).agg(" ".join, axis=1)
-    items = items.drop_duplicates("item_id").reset_index(drop=True)
-
     positive_train = train[train["rating"] >= 4]
     user_items = positive_train.groupby("user_id")["item_id"].apply(list).to_dict()
     train_seen = train.groupby("user_id")["item_id"].apply(set).to_dict()
@@ -178,6 +181,10 @@ def tune_tfidf(train, validation, users, candidates, activity):
             dtype=np.float32,
         )
         X = vectorizer.fit_transform(items["combined_text"])
+        if X.shape[0] != 22_753:
+            raise AssertionError(
+                f"Expected 22,753 TF-IDF documents, got {X.shape[0]}."
+            )
         item_to_idx = {item: i for i, item in enumerate(items["item_id"])}
 
         candidate_ids = [str(i) for i in candidates["item_id"] if str(i) in item_to_idx]
@@ -232,11 +239,10 @@ def tune_hybrid(train, validation, users, candidates, activity, best_mf_n, best_
     item_factors = mf_model.components_.T
 
     # Bangun TF-IDF dengan max_features terbaik
-    items = pd.read_csv(RAW_DIR / "items.csv", dtype={"item_id": str})
+    items = load_items_train_only(train)
     text_cols = [c for c in ["title", "main_category", "categories", "features",
                               "description", "content_text_basic"] if c in items.columns]
     items["combined_text"] = items[text_cols].fillna("").astype(str).agg(" ".join, axis=1)
-    items = items.drop_duplicates("item_id").reset_index(drop=True)
 
     vectorizer = TfidfVectorizer(
         max_features=best_tfidf_feat,
@@ -246,6 +252,8 @@ def tune_hybrid(train, validation, users, candidates, activity, best_mf_n, best_
         dtype=np.float32,
     )
     X = vectorizer.fit_transform(items["combined_text"])
+    if X.shape[0] != 22_753:
+        raise AssertionError(f"Expected 22,753 TF-IDF documents, got {X.shape[0]}.")
     item_text_idx = {item: i for i, item in enumerate(items["item_id"])}
 
     candidate_ids = [

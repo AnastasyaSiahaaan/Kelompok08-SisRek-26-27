@@ -18,7 +18,7 @@ from sklearn.preprocessing import normalize
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from baseline_common import (
     load_data, evaluate_rankings, make_user_groups,
-    RAW_DIR, RESULT_DIR
+    load_items_train_only, RESULT_DIR
 )
 from config import (
     POPULARITY_CONFIG, MF_CONFIG, TFIDF_CONFIG, HYBRID_CONFIG,
@@ -126,11 +126,10 @@ print("  PASS: identik dengan official")
 
 # ----- Model 3: TF-IDF CBF -----
 print("\n--- Model 3: TF-IDF CBF (max_features=100000) ---")
-items_df = pd.read_csv(RAW_DIR / "items.csv", dtype={"item_id": str})
+items_df = load_items_train_only(train)
 text_cols = [c for c in ["title","main_category","categories","features",
                            "description","content_text_basic"] if c in items_df.columns]
 items_df["combined_text"] = items_df[text_cols].fillna("").astype(str).agg(" ".join, axis=1)
-items_df = items_df.drop_duplicates("item_id").reset_index(drop=True)
 vect = TfidfVectorizer(
     max_features=TFIDF_CONFIG["max_features"],
     stop_words=TFIDF_CONFIG["stop_words"],
@@ -139,6 +138,8 @@ vect = TfidfVectorizer(
     dtype=np.float32
 )
 X = vect.fit_transform(items_df["combined_text"])
+if X.shape[0] != 22_753:
+    raise AssertionError(f"Expected 22,753 TF-IDF documents, got {X.shape[0]}.")
 item_text_idx = {item: i for i, item in enumerate(items_df["item_id"])}
 cand_ids_cbf = [str(i) for i in candidates["item_id"] if str(i) in item_text_idx]
 cand_mat = X[np.array([item_text_idx[c] for c in cand_ids_cbf], dtype=int)]

@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 
 import numpy as np
 import pandas as pd
@@ -9,7 +10,9 @@ from config import TRACK_A_ACTIVITY_BINS, TRACK_A_ACTIVITY_LABELS
 BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
 SUPPORT_DIR = BASE_DIR / "data" / "supporting"
-RESULT_DIR = BASE_DIR / "results"
+RESULT_DIR = Path(
+    os.environ.get("RECOMMENDER_RESULTS_DIR", BASE_DIR / "results")
+)
 
 RESULT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -65,6 +68,43 @@ def load_data():
     )
 
     return train, validation, users, candidates, activity
+
+
+def load_items_train_only(train):
+    train_item_ids = set(train["item_id"].astype(str))
+    if len(train_item_ids) != EXPECTED_TRAIN_ITEMS:
+        raise AssertionError(
+            f"Expected {EXPECTED_TRAIN_ITEMS} training item IDs, "
+            f"got {len(train_item_ids)}."
+        )
+
+    candidate_items = pd.read_csv(
+        RAW_DIR / "candidate_items_warm.csv",
+        dtype={"item_id": str},
+    )
+    candidate_item_ids = set(candidate_items["item_id"])
+    if candidate_item_ids != train_item_ids:
+        raise AssertionError(
+            "Warm candidate IDs do not match the training item IDs."
+        )
+
+    items = pd.read_csv(
+        RAW_DIR / "items.csv",
+        dtype={"item_id": str},
+    )
+    items["item_id"] = items["item_id"].astype(str)
+    if items["item_id"].duplicated().any():
+        raise AssertionError("items.csv contains duplicate item IDs.")
+
+    train_items = items[items["item_id"].isin(train_item_ids)].copy()
+    if len(train_items) != EXPECTED_TRAIN_ITEMS:
+        raise AssertionError(
+            f"Expected {EXPECTED_TRAIN_ITEMS} training metadata documents, "
+            f"got {len(train_items)}."
+        )
+    if set(train_items["item_id"]) != train_item_ids:
+        raise AssertionError("Some training items have no metadata.")
+    return train_items.reset_index(drop=True)
 
 
 def make_user_groups(activity):

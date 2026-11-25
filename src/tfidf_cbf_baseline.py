@@ -9,7 +9,7 @@ from sklearn.preprocessing import normalize
 from baseline_common import (
     load_data,
     evaluate_rankings,
-    RAW_DIR,
+    load_items_train_only,
     RESULT_DIR,
 )
 from config import TFIDF_CONFIG, make_run_id
@@ -23,13 +23,8 @@ train["user_id"] = train["user_id"].astype(str)
 train["item_id"] = train["item_id"].astype(str)
 
 
-# 2. Memuat metadata item
-items = pd.read_csv(
-    RAW_DIR / "items.csv",
-    dtype={"item_id": str},
-)
-
-items["item_id"] = items["item_id"].astype(str)
+# 2. Memuat metadata hanya untuk item training
+items = load_items_train_only(train)
 
 # Kolom teks yang tersedia pada dataset.
 text_columns = [
@@ -58,13 +53,6 @@ items["combined_text"] = (
     .agg(" ".join, axis=1)
 )
 
-# Memastikan setiap item hanya memiliki satu baris metadata.
-items = (
-    items.drop_duplicates("item_id")
-    .reset_index(drop=True)
-)
-
-
 # 3. Membentuk representasi TF-IDF
 # Nilai max_features dibaca dari config.py (TFIDF_CONFIG).
 # Untuk tuning, ubah TFIDF_CONFIG["max_features"] di config.py
@@ -82,7 +70,8 @@ vectorizer = TfidfVectorizer(
 )
 
 X = vectorizer.fit_transform(items["combined_text"])
-
+if X.shape[0] != 22_753:
+    raise AssertionError(f"Expected 22,753 TF-IDF documents, got {X.shape[0]}.")
 item_to_idx = {
     item_id: index
     for index, item_id in enumerate(items["item_id"])

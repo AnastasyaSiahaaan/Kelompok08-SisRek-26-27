@@ -19,7 +19,12 @@ from scipy.sparse import csr_matrix
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
-from baseline_common import load_data, evaluate_rankings, RAW_DIR, RESULT_DIR
+from baseline_common import (
+    load_data,
+    evaluate_rankings,
+    load_items_train_only,
+    RESULT_DIR,
+)
 from config import (
     ITEM_KNN_CONFIG,
     TFIDF_CONFIG,
@@ -102,8 +107,7 @@ def build_tfidf(train, pos_threshold, tfidf_config):
     """
     Bangun X TF-IDF, item_to_idx, dan riwayat positif per user (sebagai list indeks).
     """
-    items_df = pd.read_csv(RAW_DIR / "items.csv", dtype={"item_id": str})
-    items_df["item_id"] = items_df["item_id"].astype(str)
+    items_df = load_items_train_only(train)
 
     text_cols = [
         c for c in [
@@ -115,8 +119,6 @@ def build_tfidf(train, pos_threshold, tfidf_config):
     items_df["combined_text"] = (
         items_df[text_cols].fillna("").astype(str).agg(" ".join, axis=1)
     )
-    items_df = items_df.drop_duplicates("item_id").reset_index(drop=True)
-
     vectorizer = TfidfVectorizer(
         max_features=tfidf_config["max_features"],
         stop_words=tfidf_config["stop_words"],
@@ -125,6 +127,8 @@ def build_tfidf(train, pos_threshold, tfidf_config):
         dtype=np.float32,
     )
     X = vectorizer.fit_transform(items_df["combined_text"])
+    if X.shape[0] != 22_753:
+        raise AssertionError(f"Expected 22,753 TF-IDF documents, got {X.shape[0]}.")
     item_to_idx = {item: i for i, item in enumerate(items_df["item_id"])}
 
     positive = train[train["rating"] >= pos_threshold].copy()

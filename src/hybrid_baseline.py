@@ -11,7 +11,7 @@ from sklearn.preprocessing import normalize
 from baseline_common import (
     load_data,
     evaluate_rankings,
-    RAW_DIR,
+    load_items_train_only,
     RESULT_DIR,
 )
 from config import MF_CONFIG, TFIDF_CONFIG, HYBRID_CONFIG, make_run_id
@@ -71,7 +71,7 @@ def main():
 
     # 3. Membentuk model TF-IDF CBF
     print("Membangun model TF-IDF CBF...")
-    items = pd.read_csv(RAW_DIR / "items.csv", dtype={"item_id": str})
+    items = load_items_train_only(train)
 
     text_columns = [
         col for col in [
@@ -84,8 +84,6 @@ def main():
     items["combined_text"] = (
         items[text_columns].fillna("").astype(str).agg(" ".join, axis=1)
     )
-    items = items.drop_duplicates("item_id").reset_index(drop=True)
-
     vectorizer = TfidfVectorizer(
         max_features=TFIDF_CONFIG["max_features"],
         stop_words=TFIDF_CONFIG["stop_words"],
@@ -94,6 +92,8 @@ def main():
         dtype=np.float32,
     )
     X = vectorizer.fit_transform(items["combined_text"])
+    if X.shape[0] != 22_753:
+        raise AssertionError(f"Expected 22,753 TF-IDF documents, got {X.shape[0]}.")
     item_text_idx = {item: i for i, item in enumerate(items["item_id"])}
 
     # 4. Kandidat yang tersedia pada kedua model

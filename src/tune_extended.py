@@ -23,7 +23,12 @@ from sklearn.preprocessing import normalize
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from baseline_common import load_data, evaluate_rankings, RAW_DIR, RESULT_DIR
+from baseline_common import (
+    load_data,
+    evaluate_rankings,
+    load_items_train_only,
+    RESULT_DIR,
+)
 from config import MF_SEARCH_SPACE, RANDOM_SEED, make_run_id
 from experiment_log import log_run
 
@@ -106,12 +111,10 @@ def tune_hybrid_extended(train, validation, users, candidates, activity):
     item_factors = mf_model.components_.T
 
     # Bangun TF-IDF
-    items = pd.read_csv(RAW_DIR / "items.csv", dtype={"item_id": str})
+    items = load_items_train_only(train)
     text_cols = [c for c in ["title", "main_category", "categories", "features",
                               "description", "content_text_basic"] if c in items.columns]
     items["combined_text"] = items[text_cols].fillna("").astype(str).agg(" ".join, axis=1)
-    items = items.drop_duplicates("item_id").reset_index(drop=True)
-
     vectorizer = TfidfVectorizer(
         max_features=TFIDF_FEAT_BEST,
         stop_words="english",
@@ -120,6 +123,8 @@ def tune_hybrid_extended(train, validation, users, candidates, activity):
         dtype=np.float32,
     )
     X = vectorizer.fit_transform(items["combined_text"])
+    if X.shape[0] != 22_753:
+        raise AssertionError(f"Expected 22,753 TF-IDF documents, got {X.shape[0]}.")
     item_text_idx = {item: i for i, item in enumerate(items["item_id"])}
 
     candidate_ids = [

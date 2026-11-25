@@ -88,6 +88,32 @@ def make_user_groups(activity):
     return activity
 
 
+def calculate_recall_ndcg_at_k(recommendations, relevant_items, k=10):
+    if k <= 0:
+        raise ValueError("k must be a positive integer.")
+
+    relevant_items = set(relevant_items)
+    if not relevant_items:
+        return None
+
+    hits = [
+        1 if item_id in relevant_items else 0
+        for item_id in list(recommendations)[:k]
+    ]
+    recall = sum(hits) / len(relevant_items)
+    dcg = sum(
+        hit / np.log2(rank + 1)
+        for rank, hit in enumerate(hits, start=1)
+    )
+    ideal_length = min(len(relevant_items), k)
+    idcg = sum(
+        1 / np.log2(rank + 1)
+        for rank in range(1, ideal_length + 1)
+    )
+    ndcg = dcg / idcg if idcg else 0.0
+    return recall, ndcg
+
+
 def recompute_from_user_metrics(model_name, result_dir=None):
     """
     Hitung ulang _overall_metrics.csv dan _by_activity_group.csv dari
@@ -243,30 +269,18 @@ def evaluate_rankings(
             if len(recommendations) == 10:
                 break
 
+        metric_values = calculate_recall_ndcg_at_k(
+            recommendations,
+            relevant_items,
+            k=10,
+        )
+        if metric_values is None:
+            continue
+        recall, ndcg = metric_values
         hits = [
             1 if item_id in relevant_items else 0
             for item_id in recommendations
         ]
-
-        # Recall@10
-        recall = sum(hits) / len(relevant_items)
-
-        # DCG@10
-        dcg = sum(
-            hit / np.log2(position + 2)
-            for position, hit in enumerate(hits)
-        )
-
-        # Ideal DCG@10
-        ideal_length = min(len(relevant_items), 10)
-
-        idcg = sum(
-            1 / np.log2(position + 2)
-            for position in range(ideal_length)
-        )
-
-        # NDCG@10
-        ndcg = dcg / idcg if idcg > 0 else 0.0
 
         # HitRate@10
         hit_rate = 1.0 if sum(hits) > 0 else 0.0

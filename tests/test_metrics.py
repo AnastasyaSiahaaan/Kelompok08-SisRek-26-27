@@ -12,11 +12,51 @@ import sys
 # Tambahkan src ke path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from baseline_common import make_user_groups, evaluate_rankings
+from baseline_common import (
+    calculate_recall_ndcg_at_k,
+    make_user_groups,
+    evaluate_rankings,
+)
 
 
 class TestRecommenderMetrics(unittest.TestCase):
     """Pengujian unit test terhadap perhitungan metrik evaluasi."""
+
+    def test_recall_ndcg_at_10_manual_edge_cases(self):
+        rank_one = calculate_recall_ndcg_at_k(
+            ["relevant"] + [f"item_{i}" for i in range(9)],
+            {"relevant"},
+        )
+        self.assertEqual(rank_one, (1.0, 1.0))
+
+        rank_ten = calculate_recall_ndcg_at_k(
+            [f"item_{i}" for i in range(9)] + ["relevant"],
+            {"relevant"},
+        )
+        self.assertAlmostEqual(rank_ten[0], 1.0)
+        self.assertAlmostEqual(rank_ten[1], 1 / np.log2(11))
+
+        rank_eleven = calculate_recall_ndcg_at_k(
+            [f"item_{i}" for i in range(10)] + ["relevant"],
+            {"relevant"},
+        )
+        self.assertEqual(rank_eleven, (0.0, 0.0))
+
+        two_relevant = calculate_recall_ndcg_at_k(
+            ["relevant_a"] + [f"item_{i}" for i in range(8)] + ["relevant_b"],
+            {"relevant_a", "relevant_b"},
+        )
+        expected_ndcg = (
+            1 + 1 / np.log2(11)
+        ) / (
+            1 + 1 / np.log2(3)
+        )
+        self.assertEqual(two_relevant[0], 1.0)
+        self.assertAlmostEqual(two_relevant[1], expected_ndcg)
+
+        self.assertIsNone(
+            calculate_recall_ndcg_at_k(["item_a", "item_b"], set())
+        )
 
     def test_recall_at_10_calculation(self):
         """Memvalidasi formula Recall@10 = sum(hits) / len(relevant_items)."""

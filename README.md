@@ -126,7 +126,8 @@ Kelompok08-SisRek-26-27/
 |   |-- track_a_final.py         # analisis tambahan (regresi, tertil/kuintil nilai-based, CI per user)
 |   `-- add_hitrate_mrr.py       # tambahkan HitRate/MRR dari recs yang sudah ada
 |-- tests/
-|   `-- test_metrics.py          # 6 unit test (Recall, NDCG, HitRate, MRR, groups, pipeline)
+|   |-- test_metrics.py
+|   `-- test_baseline_consistency.py
 |-- requirements.txt             # versi library di-pin
 `-- README.md
 ```
@@ -141,7 +142,8 @@ python -m pip install -r requirements.txt
 
 Versi yang diuji: Python 3.13.7 pada Windows.
 
-Jalankan unit test untuk memverifikasi instalasi:
+Untuk test yang memeriksa evidence baseline, jalankan sanity check lebih dahulu
+sesuai urutan pada bagian 12, lalu jalankan `python -m pytest -q`.
 
 ```powershell
 python -m unittest discover tests -v
@@ -251,12 +253,98 @@ python scripts/check_user_groups.py       # distribusi kelompok
 ## 11. Unit Test
 
 ```powershell
-python -m unittest discover tests -v
-# Ran 6 tests in ~0.06s -- OK
+python scripts/sanity_check_baselines.py
+python -m pytest -q
+# 12 passed
 ```
 
-Test mencakup: Recall@10, NDCG@10, HitRate@10, MRR@10, user group definitions,
-seen-item exclusion dalam pipeline evaluasi.
+Test mencakup metrik Recall/NDCG/HitRate/MRR, definisi kelompok user,
+seen-item exclusion, integritas training, candidate coverage, serta konsistensi
+ranking dua run yang tercatat di evidence W6.
+
+---
+
+## 12. Menjalankan Baseline
+
+Jalankan perintah dari root repositori dengan Python **3.13.7** (versi yang
+diverifikasi pada Windows) dan dependensi yang dipin di `requirements.txt`.
+Instal dependensi dengan `python -m pip install -r requirements.txt`.
+File training, warm validation, kandidat, dan supporting harus tersedia di
+`data/raw/` dan `data/supporting/`. Training akan diperiksa terhadap ukuran
+427.957 baris, 54.483 user, dan 22.753 item. Tidak ada perintah di bawah yang
+membaca test set.
+
+Untuk melindungi hasil resmi, semua baseline memakai
+`RECOMMENDER_RESULTS_DIR=results/w6`. Variabel ini mengubah direktori keluaran
+skrip baseline yang memakai `baseline_common.RESULT_DIR`; skrip dapat menulis
+ulang nama file yang sama di direktori tersebut ketika dijalankan kembali.
+EDA training-only masih menulis ke lokasi tetap `results/eda_train/` dan tidak
+mengikuti variabel lingkungan ini.
+
+### PowerShell
+
+```powershell
+python -m pip install -r requirements.txt
+python src/eda_train_only.py
+
+$env:RECOMMENDER_RESULTS_DIR = 'results/w6'
+python src/popularity_baseline.py
+python src/mf_baseline.py
+python src/item_knn_baseline.py
+python src/tfidf_cbf_baseline.py
+python src/hybrid_baseline.py
+python scripts/sanity_check_baselines.py
+python -m pytest -q
+Remove-Item Env:RECOMMENDER_RESULTS_DIR
+```
+
+### Bash
+
+```bash
+python -m pip install -r requirements.txt
+python src/eda_train_only.py
+
+export RECOMMENDER_RESULTS_DIR=results/w6
+python src/popularity_baseline.py
+python src/mf_baseline.py
+python src/item_knn_baseline.py
+python src/tfidf_cbf_baseline.py
+python src/hybrid_baseline.py
+python scripts/sanity_check_baselines.py
+python -m pytest -q
+unset RECOMMENDER_RESULTS_DIR
+```
+
+### Keluaran dan contoh
+
+| Perintah | Keluaran |
+|---|---|
+| `python src/eda_train_only.py` | Ringkasan dan CSV distribusi/Gini di `results/eda_train/`; tiga PNG EDA |
+| `python src/popularity_baseline.py` | `results/w6/popularity_ranking.csv` dan metrik overall/per-user/per-group |
+| `python src/mf_baseline.py` | `results/w6/mf_recommendations_top10.csv` dan metrik |
+| `python src/item_knn_baseline.py` | Metrik Item-kNN dan `results/w6/knn_missing_candidates.csv` |
+| `python src/tfidf_cbf_baseline.py` | `results/w6/tfidf_cbf_recommendations_top10.csv` dan metrik |
+| `python src/hybrid_baseline.py` | `results/w6/hybrid_recommendations_top10.csv` dan metrik |
+| `python scripts/sanity_check_baselines.py` | `sanity_users.csv`, `sanity_checks.csv`, dan `sample_topn.csv` di `results/w6/` |
+| `python -m pytest -q` | Ringkasan pass/fail tes ke terminal |
+
+Contoh baris terminal dari run terverifikasi:
+
+```text
+Jumlah interaksi training: 427957
+Jumlah interaksi positif: 367558
+Jumlah pengguna dievaluasi: 11659
+Kandidat dalam model: 22672 / 22753
+12 passed
+```
+
+Sanity check memilih 7 user per kelompok aktivitas (Low/Medium/High) dengan
+seed 42, lalu memeriksa lima model pada dua kali run. Contoh evidence di
+`results/w6/sanity_checks.csv` berisi enam kolom pemeriksaan berstatus PASS
+untuk setiap pasangan user-model; `sample_topn.csv` menyimpan 1.050 rekomendasi
+dengan judul, flag relevansi validation, dan jumlah interaksi training user.
+Validation hanya digunakan untuk memilih populasi evaluable dan memberi flag
+hit, bukan untuk melatih atau tuning model dalam sanity check.
 
 ---
 

@@ -98,6 +98,58 @@ def score_user(u_hist_indices, R_bin_T, norms, cand_cols, shrinkage):
     return scores.astype(np.float32)
 
 
+def save_missing_candidate_report(missing_ids, validation, users):
+    evaluated_users = set(users["user_id"].astype(str))
+    missing_ids = sorted(missing_ids)
+    relevant = validation[
+        validation["user_id"].astype(str).isin(evaluated_users)
+        & (validation["rating"] >= 4)
+        & validation["item_id"].astype(str).isin(missing_ids)
+    ]
+    by_item = (
+        relevant.assign(
+            item_id=relevant["item_id"].astype(str),
+            user_id=relevant["user_id"].astype(str),
+        )
+        .groupby("item_id")
+        .agg(
+            validation_relevant_interactions=("item_id", "size"),
+            validation_relevant_users=("user_id", "nunique"),
+        )
+        .reindex(missing_ids, fill_value=0)
+    )
+    details = by_item.reset_index()
+    details.insert(0, "record_type", "item")
+    details.insert(2, "train_positive_interactions", 0)
+
+    summary = pd.DataFrame(
+        [
+            {
+                "record_type": "summary",
+                "item_id": "",
+                "train_positive_interactions": 0,
+                "validation_relevant_interactions": len(relevant),
+                "validation_relevant_users": relevant["user_id"].nunique(),
+                "missing_candidate_count": len(missing_ids),
+                "missing_candidates_with_relevant_targets": int(
+                    (by_item["validation_relevant_interactions"] > 0).sum()
+                ),
+            }
+        ]
+    )
+    details["missing_candidate_count"] = 0
+    details["missing_candidates_with_relevant_targets"] = 0
+    report = pd.concat([summary, details], ignore_index=True)
+    output_path = RESULT_DIR / "knn_missing_candidates.csv"
+    report.to_csv(output_path, index=False)
+    print(
+        "Missing kNN candidates with validation targets: "
+        f"{summary['missing_candidates_with_relevant_targets'].iloc[0]} "
+        f"/ {len(missing_ids)}"
+    )
+    print(f"Missing-candidate report saved to {output_path}")
+
+
 def main():
     shrinkage = ITEM_KNN_CONFIG["shrinkage"]
     pos_threshold = POPULARITY_CONFIG["positive_threshold"]
@@ -125,11 +177,35 @@ def main():
     # Norm tiap item
     norms = compute_item_norms(R_bin)
 
-    # 3. Filter kandidat ke item yang ada di model
-    candidate_ids_all = candidates["item_id"].astype(str).tolist()
-    candidate_ids = [item for item in candidate_ids_all if item in item_to_idx]
-    candidate_cols = np.array([item_to_idx[item] for item in candidate_ids], dtype=np.int32)
-    print(f"Kandidat dalam model: {len(candidate_ids)} / {len(candidate_ids_all)}")
+    # 3. Retain the full candidate universe; items absent from the model score zero.
+    candidate_ids = candidates["item_id"].astype(str).tolist()
+    scored_candidate_positions = np.array(
+        [
+            position
+            for position, item_id in enumerate(candidate_ids)
+            if item_id in item_to_idx
+        ],
+        dtype=np.int32,
+    )
+    candidate_cols = np.array(
+        [item_to_idx[candidate_ids[position]] for position in scored_candidate_positions],
+        dtype=np.int32,
+    )
+    missing_candidate_ids = set(candidate_ids) - set(item_to_idx)
+    if (
+        len(candidate_ids) != 22_753
+        or len(set(candidate_ids)) != 22_753
+        or len(missing_candidate_ids) != 81
+    ):
+        raise AssertionError(
+            "Expected 22,753 candidates with 81 absent from the positive kNN matrix; "
+            f"got {len(candidate_ids)} and {len(missing_candidate_ids)}."
+        )
+    save_missing_candidate_report(missing_candidate_ids, validation, users)
+    print(
+        f"Kandidat dalam model: {len(scored_candidate_positions)} / "
+        f"{len(candidate_ids)}"
+    )
 
     # 4. Training seen items (semua interaksi)
     train_seen = train.groupby("user_id")["item_id"].apply(set).to_dict()
@@ -147,8 +223,16 @@ def main():
 
         if user_id in user_to_idx:
             u_idx = user_to_idx[user_id]
-            u_hist_indices = R_bin[u_idx].indices  # indeks item positif user
-            scores = score_user(u_hist_indices, R_bin_T, norms, candidate_cols, shrinkage)
+            u_hist_indices = R_bin[u_idx].indices
+            model_scores = score_user(
+                u_hist_indices,
+                R_bin_T,
+                norms,
+                candidate_cols,
+                shrinkage,
+            )
+            scores = np.zeros(len(candidate_ids), dtype=np.float32)
+            scores[scored_candidate_positions] = model_scores
         else:
             scores = np.zeros(len(candidate_ids), dtype=np.float32)
 
@@ -159,7 +243,10 @@ def main():
 
         valid = np.flatnonzero(np.isfinite(scores))
         k = min(10, len(valid))
-        top = sorted(valid, key=lambda j: (-scores[j], candidate_ids[j]))[:k]
+        top = sorted(
+            valid,
+            key=lambda j: (-scores[j], candidate_ids[j]),
+        )[:k]
         rankings[user_id] = [candidate_ids[j] for j in top]
 
     # 6. Evaluasi

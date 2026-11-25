@@ -1,6 +1,7 @@
 """
 Langkah 3: Rerun 4 model inti (seed=42) ke results/rerun/.
-Bandingkan per-user dengan file resmi (assert max diff < 1e-9).
+Popularity dan MF harus identik dengan hasil resmi. TF-IDF CBF dan Hybrid
+berubah secara diharapkan setelah fit metadata dibatasi ke item training.
 Test set TIDAK disentuh.
 
 Jalankan: python scripts/rerun_core_models.py
@@ -27,9 +28,10 @@ from config import (
 
 RERUN_DIR = RESULT_DIR / "rerun"
 RERUN_DIR.mkdir(exist_ok=True)
+EXPECTED_SCOPE_CHANGES = {"tfidf_cbf", "hybrid"}
 
 def compare_to_official(model_name, official_dir=RESULT_DIR, rerun_dir=RERUN_DIR):
-    """Compare per-user metrics; assert max diff < 1e-9."""
+    """Compare per-user metrics against the stored official results."""
     off = pd.read_csv(official_dir / f"{model_name}_user_metrics.csv", dtype={"user_id": str})
     new = pd.read_csv(rerun_dir / f"{model_name}_user_metrics.csv", dtype={"user_id": str})
     merged = off.merge(new, on="user_id", suffixes=("_off", "_new"))
@@ -43,6 +45,21 @@ def compare_to_official(model_name, official_dir=RESULT_DIR, rerun_dir=RERUN_DIR
             max_diffs[col] = d
     rows_match = len(merged) == len(off) == len(new)
     return rows_match, max_diffs
+
+
+def verify_comparison(model_name, rows_match, max_diffs):
+    if not rows_match:
+        raise AssertionError(f"{model_name} user populations differ.")
+    if model_name in EXPECTED_SCOPE_CHANGES:
+        print(
+            "  Expected TF-IDF fit-scope change; "
+            f"per-user metric deltas={max_diffs}"
+        )
+        return
+    if any(value >= 1e-9 for value in max_diffs.values()):
+        raise AssertionError(f"{model_name} differs from official: {max_diffs}")
+    print("  PASS: identical with official")
+
 
 print("=" * 70)
 print("RERUN 4 MODEL INTI -> results/rerun/")
@@ -75,8 +92,7 @@ baseline_common.RESULT_DIR = _orig
 print("Comparing to official...")
 ok, diffs = compare_to_official("popularity")
 print(f"  rows_match={ok}, max_diffs={diffs}")
-assert ok and all(v < 1e-9 for v in diffs.values()), f"FAIL: {diffs}"
-print("  PASS: identik dengan official")
+verify_comparison("popularity", ok, diffs)
 
 # ----- Model 2: MF -----
 print("\n--- Model 2: Matrix Factorization (n=32, seed=42) ---")
@@ -121,8 +137,7 @@ baseline_common.RESULT_DIR = _orig
 print("Comparing to official...")
 ok, diffs = compare_to_official("mf")
 print(f"  rows_match={ok}, max_diffs={diffs}")
-assert ok and all(v < 1e-9 for v in diffs.values()), f"FAIL: {diffs}"
-print("  PASS: identik dengan official")
+verify_comparison("mf", ok, diffs)
 
 # ----- Model 3: TF-IDF CBF -----
 print("\n--- Model 3: TF-IDF CBF (max_features=100000) ---")
@@ -166,8 +181,7 @@ baseline_common.RESULT_DIR = _orig
 print("Comparing to official...")
 ok, diffs = compare_to_official("tfidf_cbf")
 print(f"  rows_match={ok}, max_diffs={diffs}")
-assert ok and all(v < 1e-9 for v in diffs.values()), f"FAIL: {diffs}"
-print("  PASS: identik dengan official")
+verify_comparison("tfidf_cbf", ok, diffs)
 
 # ----- Model 4: Hybrid (MF + CBF, alpha=0.5) -----
 print("\n--- Model 4: Hybrid (alpha=0.5) ---")
@@ -199,9 +213,11 @@ baseline_common.RESULT_DIR = _orig
 print("Comparing to official...")
 ok, diffs = compare_to_official("hybrid")
 print(f"  rows_match={ok}, max_diffs={diffs}")
-assert ok and all(v < 1e-9 for v in diffs.values()), f"FAIL: {diffs}"
-print("  PASS: identik dengan official")
+verify_comparison("hybrid", ok, diffs)
 
 print("\n" + "=" * 70)
-print("SEMUA 4 MODEL RERUN PASS: identik dengan official (max diff < 1e-9)")
+print(
+    "SEMUA 4 MODEL RERUN SELESAI: Popularity dan MF identik dengan hasil resmi; "
+    "TF-IDF CBF dan Hybrid menggunakan scope fit training-only yang diperbarui."
+)
 print("=" * 70)

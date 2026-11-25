@@ -1,3 +1,5 @@
+"""Legacy mixed-split statistics; not the source for training-only EDA."""
+
 from pathlib import Path
 
 import pandas as pd

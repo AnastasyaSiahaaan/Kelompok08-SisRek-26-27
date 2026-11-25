@@ -10,6 +10,12 @@ Setiap run wajib dipanggil dengan config ini agar reproducible.
 RANDOM_SEED = 42
 
 # ---------------------------------------------------------------------------
+# Track A activity groups, defined from each user's training interactions
+# ---------------------------------------------------------------------------
+TRACK_A_ACTIVITY_BINS = [0, 5, 8, float("inf")]
+TRACK_A_ACTIVITY_LABELS = ["Low", "Medium", "High"]
+
+# ---------------------------------------------------------------------------
 # Popularity baseline
 # Tidak ada hyperparameter yang perlu di-tuning.
 # Definisi skor: jumlah interaksi positif (rating >= 4) pada data training.
@@ -86,8 +92,8 @@ HYBRID_NEW_SEARCH_SPACE = {
 EVAL_CONFIG = {
     "top_k": 10,
     "relevant_threshold": 4,   # rating validation >= nilai ini = relevan
-    "activity_bins": [0, 5, 8, float("inf")],
-    "activity_labels": ["Low", "Medium", "High"],
+    "activity_bins": TRACK_A_ACTIVITY_BINS,
+    "activity_labels": TRACK_A_ACTIVITY_LABELS,
     "metrics": ["Recall@10", "NDCG@10"],
 }
 

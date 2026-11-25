@@ -3,6 +3,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from config import TRACK_A_ACTIVITY_BINS, TRACK_A_ACTIVITY_LABELS
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
@@ -11,6 +13,28 @@ RESULT_DIR = BASE_DIR / "results"
 
 RESULT_DIR.mkdir(parents=True, exist_ok=True)
 
+EXPECTED_TRAIN_ROWS = 427_957
+EXPECTED_TRAIN_USERS = 54_483
+EXPECTED_TRAIN_ITEMS = 22_753
+
+
+def assert_training_integrity(train):
+    observed = (
+        len(train),
+        train["user_id"].nunique(),
+        train["item_id"].nunique(),
+    )
+    expected = (
+        EXPECTED_TRAIN_ROWS,
+        EXPECTED_TRAIN_USERS,
+        EXPECTED_TRAIN_ITEMS,
+    )
+    if observed != expected:
+        raise AssertionError(
+            "Training data shape changed: "
+            f"expected rows/users/items={expected}, observed={observed}"
+        )
+
 
 def load_data():
     """Memuat data train, validation warm, kandidat, dan aktivitas pengguna."""
@@ -18,6 +42,7 @@ def load_data():
         RAW_DIR / "interactions_train.csv",
         dtype={"user_id": str, "item_id": str},
     )
+    assert_training_integrity(train)
 
     validation = pd.read_csv(
         SUPPORT_DIR / "interactions_validation_warm.csv",
@@ -55,8 +80,8 @@ def make_user_groups(activity):
 
     activity["activity_group"] = pd.cut(
         activity["train_interactions"],
-        bins=[0, 5, 8, float("inf")],
-        labels=["Low", "Medium", "High"],
+        bins=TRACK_A_ACTIVITY_BINS,
+        labels=TRACK_A_ACTIVITY_LABELS,
         include_lowest=True,
     )
 

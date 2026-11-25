@@ -1,0 +1,5 @@
+model,old_configuration,best_configuration,metric,users,new_minus_old,ci95_low,ci95_high,bootstrap_resamples,seed
+TF-IDF CBF,cbf_vocab100_min2_bi_mean,cbf_vocab100_min2_bi_rating_weighted_mean,Recall@10,11659,-7.371882103848823e-05,-0.00045964806557481744,0.0003078062460835426,1000,42
+TF-IDF CBF,cbf_vocab100_min2_bi_mean,cbf_vocab100_min2_bi_rating_weighted_mean,NDCG@10,11659,7.959530365603966e-05,-9.840778569806907e-05,0.0002801057161438449,1000,42
+Hybrid,hybrid_old_reference,hybrid_mf_official_alpha_0p5_fusion_rrf_k60,Recall@10,11659,0.002986134088450241,0.0013271827238341034,0.004619501556265218,1000,42
+Hybrid,hybrid_old_reference,hybrid_mf_official_alpha_0p5_fusion_rrf_k60,NDCG@10,11659,0.0012747010153253686,0.0003174893084020412,0.0022078271910660682,1000,42

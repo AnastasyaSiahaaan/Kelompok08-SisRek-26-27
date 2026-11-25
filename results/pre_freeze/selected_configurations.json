@@ -1,0 +1,13 @@
+{
+  "seed": 42,
+  "selection_metric": "NDCG@10, then Recall@10, then configuration name",
+  "best_mf": "ratings_row_l2_n32",
+  "best_cbf": "cbf_vocab100_min2_bi_rating_weighted_mean",
+  "old_cbf": "cbf_vocab100_min2_bi_mean",
+  "best_hybrid": "hybrid_mf_official_alpha_0p5_fusion_rrf_k60",
+  "old_hybrid": "hybrid_old_reference",
+  "candidate_count": 22753,
+  "evaluable_users": 11659,
+  "validation_protocol": "warm; rating>=4; remove training-seen items",
+  "hybrid_component_mf_key": "best_ratings_row_l2_n32"
+}

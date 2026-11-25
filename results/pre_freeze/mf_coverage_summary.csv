@@ -1,0 +1,3 @@
+reference,Recall@10,NDCG@10,unique_items_recommended,configuration
+Popularity,0.013498503732927795,0.00922204087554505,18,
+best MF variant,0.013510276977453904,0.00808342254913351,197,ratings_row_l2_n32

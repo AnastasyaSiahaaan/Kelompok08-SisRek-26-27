@@ -55,6 +55,13 @@ def _append_tuning_log(model_name, parameters, metrics, elapsed_seconds):
     }], columns=LOG_COLUMNS)
     if path.exists():
         existing = pd.read_csv(path)
+        parameter = row.loc[0, "parameter"]
+        existing = existing.loc[
+            ~(
+                existing["model"].eq(model_name)
+                & existing["parameter"].eq(parameter)
+            )
+        ]
         row = pd.concat([existing, row], ignore_index=True)
     row.to_csv(path, index=False)
 

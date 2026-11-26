@@ -75,11 +75,18 @@ def main():
     if not log_path.is_file():
         raise FileNotFoundError("Run MF and pre-freeze tuning before the ablation.")
     existing_log = pd.read_csv(log_path)
-    if len(existing_log) != EXPECTED_PRIOR_CONFIGURATIONS:
+    ablation_keys = {
+        _configuration_key(profile, fusion)
+        for profile, fusion, _, _ in ABLATIONS
+    }
+    logged_models = set(existing_log["model"].astype(str))
+    if len(existing_log) not in {EXPECTED_PRIOR_CONFIGURATIONS, 49}:
         raise AssertionError(
             "Expected 45 prior validation configurations before adding the "
             f"ablation rows; found {len(existing_log)}."
         )
+    if len(existing_log) == 49 and not ablation_keys.issubset(logged_models):
+        raise AssertionError("The 49-row tuning log does not contain all ablation rows.")
 
     data = load_data()
     _validate_inputs(data)

@@ -266,123 +266,82 @@ ranking dua run yang tercatat di evidence W6.
 
 ## 12. Menjalankan Baseline
 
-Jalankan perintah dari root repositori dengan Python **3.13.7** (versi yang
-diverifikasi pada Windows) dan dependensi yang dipin di `requirements.txt`.
-Buat virtualenv baru dan instal dependensi dengan
-`python -m pip install -r requirements.txt`. File training, warm validation,
-kandidat, dan supporting harus tersedia di `data/raw/` dan `data/supporting/`.
-Training akan diperiksa terhadap ukuran 427.957 baris, 54.483 user, dan 22.753
-item. Tidak ada perintah di bawah yang membaca test set.
+Jalankan dari root repositori dengan Python **3.13.7** dan versi paket yang
+dipin di `requirements.txt`. Semua skrip di bawah memuat training penuh dan
+warm validation; ukuran training wajib 427.957 baris, 54.483 user, dan 22.753
+item. Pipeline tidak membaca test set. File `data/raw/` dan `data/supporting/`
+harus tersedia.
 
-Semua file hasil baru diarahkan ke `results/pre_freeze/`. Variabel lingkungan
-`RECOMMENDER_RESULTS_DIR` mengubah direktori keluaran skrip model yang memakai
-`baseline_common.RESULT_DIR`; menjalankan ulang perintah akan mengganti file
-dengan nama sama **di direktori hasil tersebut**. EDA dan sanity check menerima
-`--output-dir`, sehingga hasil keduanya juga tetap terisolasi di bawah
-`results/pre_freeze/` dan tidak menimpa EDA CP1 atau evidence W6.
+### Cara reproduksi penuh
+
+Kedua orchestrator membuat ulang `.venv`, memasang `requirements.txt`,
+menjalankan tes, lalu EDA training-only, lima baseline, sanity check, varian MF,
+tuning CBF/Hybrid, laporan Track A, ablation, dan ekspor freeze config. Setiap
+tahap berhenti jika gagal dan mencetak durasi.
 
 ### PowerShell
 
 ```powershell
-python -m venv .venv
-$py = '.\.venv\Scripts\python.exe'
-& $py -m pip install -r requirements.txt
-
-$env:RECOMMENDER_RESULTS_DIR = 'results\pre_freeze'
-& $py src\eda_train_only.py --output-dir results\pre_freeze\eda_train
-& $py src\popularity_baseline.py
-& $py src\mf_baseline.py
-& $py src\item_knn_baseline.py
-& $py src\tfidf_cbf_baseline.py
-& $py src\hybrid_baseline.py
-& $py scripts\sanity_check_baselines.py --output-dir results\pre_freeze\sanity
-& $py -m pytest -q
-Remove-Item Env:RECOMMENDER_RESULTS_DIR
+.\scripts\run_all.ps1
 ```
 
 ### Bash
 
 ```bash
-python -m venv .venv
-if [ -x ".venv/bin/python" ]; then
-  VENV_PYTHON=".venv/bin/python"
-else
-  VENV_PYTHON=".venv/Scripts/python.exe"
-fi
-"$VENV_PYTHON" -m pip install -r requirements.txt
-
-export RECOMMENDER_RESULTS_DIR=results/pre_freeze
-"$VENV_PYTHON" src/eda_train_only.py --output-dir results/pre_freeze/eda_train
-"$VENV_PYTHON" src/popularity_baseline.py
-"$VENV_PYTHON" src/mf_baseline.py
-"$VENV_PYTHON" src/item_knn_baseline.py
-"$VENV_PYTHON" src/tfidf_cbf_baseline.py
-"$VENV_PYTHON" src/hybrid_baseline.py
-"$VENV_PYTHON" scripts/sanity_check_baselines.py --output-dir results/pre_freeze/sanity
-"$VENV_PYTHON" -m pytest -q
-unset RECOMMENDER_RESULTS_DIR
+bash scripts/run_all.sh
 ```
 
-### Eksperimen diagnosis dan tuning pre-freeze
+### Urutan langkah
 
-Setelah baseline, jalankan tiga perintah ini untuk membuat varian MF, mencari
-konfigurasi CBF/Hybrid, lalu menghitung metrik kelompok. Grid CBF/Hybrid cukup
-lama; setiap konfigurasi dicatat di `results/pre_freeze/tuning_log.csv`.
-
-PowerShell:
-
-```powershell
-$py = '.\.venv\Scripts\python.exe'
-$env:RECOMMENDER_RESULTS_DIR = 'results\pre_freeze'
-& $py src\mf_variants.py
-& $py src\pre_freeze_tuning.py
-& $py src\track_a_pre_freeze.py
-Remove-Item Env:RECOMMENDER_RESULTS_DIR
-```
-
-Bash:
-
-```bash
-if [ -x ".venv/bin/python" ]; then
-  VENV_PYTHON=".venv/bin/python"
-else
-  VENV_PYTHON=".venv/Scripts/python.exe"
-fi
-export RECOMMENDER_RESULTS_DIR=results/pre_freeze
-"$VENV_PYTHON" src/mf_variants.py
-"$VENV_PYTHON" src/pre_freeze_tuning.py
-"$VENV_PYTHON" src/track_a_pre_freeze.py
-unset RECOMMENDER_RESULTS_DIR
-```
-
-### Keluaran dan contoh
-
-| Perintah | Keluaran |
-|---|---|
-| `src/eda_train_only.py --output-dir results/pre_freeze/eda_train` | Ringkasan, distribusi, Gini, kelompok aktivitas, dan tiga PNG di `results/pre_freeze/eda_train/` |
-| `src/popularity_baseline.py` | Ranking Popularity dan metrik overall/per-user/per-group di `results/pre_freeze/` |
-| `src/mf_baseline.py` | Ranking MF dan metrik overall/per-user/per-group di `results/pre_freeze/` |
-| `src/item_knn_baseline.py` | Metrik Item-kNN dan `knn_missing_candidates.csv` di `results/pre_freeze/` |
-| `src/tfidf_cbf_baseline.py` | Ranking TF-IDF CBF dan metrik di `results/pre_freeze/` |
-| `src/hybrid_baseline.py` | Ranking Hybrid dan metrik di `results/pre_freeze/` |
-| `scripts/sanity_check_baselines.py --output-dir results/pre_freeze/sanity` | Daftar user, checks, dan Top-N di `results/pre_freeze/sanity/` |
-| `src/mf_variants.py` | Diagnosis, varian MF, dan tuning log di `results/pre_freeze/` |
-| `src/pre_freeze_tuning.py` | Semua konfigurasi TF-IDF/Hybrid dan paired CI di `results/pre_freeze/` |
-| `src/track_a_pre_freeze.py` | `track_a_by_group.csv` dan metrik Item-kNN di `results/pre_freeze/` |
-| `python -m pytest -q` | Ringkasan pass/fail tes ke terminal |
-
-Contoh baris terminal dari run terverifikasi:
+Orchestrator menjalankan perintah berikut secara berurutan menggunakan Python
+dari `.venv`:
 
 ```text
-Jumlah interaksi training: 427957
-Jumlah interaksi positif: 367558
-Jumlah pengguna dievaluasi: 11659
-Kandidat dalam model: 22672 / 22753
-12 passed
+python -m pip install -r requirements.txt
+python -m pytest -q
+python src/eda_train_only.py --output-dir results/cp2/eda_train
+python src/popularity_baseline.py
+python src/mf_baseline.py
+python src/item_knn_baseline.py
+python src/tfidf_cbf_baseline.py
+python src/hybrid_baseline.py
+python scripts/sanity_check_baselines.py --output-dir results/cp2/sanity
+python src/mf_variants.py
+python src/pre_freeze_tuning.py
+python src/track_a_pre_freeze.py
+python scripts/compare_cp2_pre_freeze.py
+python src/track_a_cp2.py
+python src/hybrid_ablation.py
+python scripts/export_freeze_config.py
 ```
 
-Sanity check W6 yang sudah dikomit tetap berada di `results/w6/` untuk tes
-konsistensi; perintah di atas menulis run baru ke `results/pre_freeze/sanity/`.
+Contoh keluaran terminal:
+
+```text
+Training max timestamp (UTC): 2021-...
+... 21 passed
+EDA outputs written to .../results/cp2/eda_train
+All CP2 steps completed. Outputs: results/cp2/
+```
+
+Waktu eksekusi berbeda menurut mesin; baris elipsis di atas hanya menunjukkan
+bentuk pesan. Jumlah tes aktual dicetak oleh pytest.
+
+### Lokasi keluaran
+
+- EDA: `results/cp2/eda_train/` (ringkasan, distribusi, Gini, kelompok, tiga PNG).
+- Sanity check: `results/cp2/sanity/` (user sampel, PASS/FAIL, Top-10).
+- Baseline, MF variants, tuning, paired CI, group context, dan ablation:
+  `results/cp2/` (termasuk `tuning_log.csv`, `track_a_context.csv`, dan
+  `hybrid_ablation.csv`).
+- Konfigurasi freeze terbangkit: `docs/FREEZE_CONFIG.md`.
+
+Variabel lingkungan `RECOMMENDER_RESULTS_DIR` menetapkan **direktori dasar
+keluaran model** yang memakai `baseline_common.RESULT_DIR`. Orchestrator
+menetapkannya ke `results/cp2`; bila tidak disetel, baseline menggunakan
+`results/`. EDA dan sanity check memiliki `--output-dir` tersendiri. Hasil
+resmi, `results/fix_cp1/`, `results/w6/`, dan `results/pre_freeze/` tidak
+ditimpa oleh orchestrator CP2.
 Tuning pre-freeze memilih konfigurasi dengan NDCG@10 lalu Recall@10, merekam
 setiap percobaan di `results/pre_freeze/tuning_log.csv`, dan hanya menggunakan
 warm validation. Validation tidak digunakan untuk melatih model.

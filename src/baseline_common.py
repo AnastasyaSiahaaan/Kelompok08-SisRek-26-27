@@ -327,6 +327,7 @@ def evaluate_rankings(
     Item yang sudah muncul di train dikeluarkan dari rekomendasi
     dan dari himpunan item relevan.
     """
+    assert_top10_unique(rankings)
     candidate_items = set(candidates["item_id"].astype(str))
     evaluated_users = set(users["user_id"].astype(str))
 

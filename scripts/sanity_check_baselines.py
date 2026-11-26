@@ -1,5 +1,6 @@
 """Run deterministic sanity checks for the five warm-candidate baselines."""
 
+import argparse
 import hashlib
 import sys
 from pathlib import Path
@@ -306,11 +307,14 @@ def ranking_signature(ranking):
     return hashlib.sha256("\n".join(ranking[0]).encode("utf-8")).hexdigest()
 
 
-def main():
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+def main(output_dir=OUTPUT_DIR):
+    output_dir = Path(output_dir)
+    if not output_dir.is_absolute():
+        output_dir = BASE_DIR / output_dir
+    output_dir.mkdir(parents=True, exist_ok=True)
     train, validation, users, candidates, activity = load_data()
     sanity_users = choose_sanity_users(users, activity)
-    sanity_users.to_csv(OUTPUT_DIR / "sanity_users.csv", index=False)
+    sanity_users.to_csv(output_dir / "sanity_users.csv", index=False)
     selected_ids = sanity_users["user_id"].astype(str).tolist()
 
     first_run = generate_rankings(train, candidates, selected_ids)
@@ -397,7 +401,7 @@ def main():
                 )
 
     check_frame = pd.DataFrame(checks)
-    check_frame.to_csv(OUTPUT_DIR / "sanity_checks.csv", index=False)
+    check_frame.to_csv(output_dir / "sanity_checks.csv", index=False)
 
     topn = pd.DataFrame(topn_rows)
     train_items = load_items_train_only(train)
@@ -414,7 +418,7 @@ def main():
             "hit",
             "train_interactions",
         ]
-    ].to_csv(OUTPUT_DIR / "sample_topn.csv", index=False)
+    ].to_csv(output_dir / "sample_topn.csv", index=False)
 
     check_columns = [column for column in check_frame if column.startswith("check_")]
     summary = (
@@ -439,8 +443,15 @@ def main():
             .to_string(index=False)
         )
         raise SystemExit(1)
-    print(f"\nEvidence written to {OUTPUT_DIR}")
+    print(f"\nEvidence written to {output_dir}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=OUTPUT_DIR,
+        help="Output directory (default: results/w6).",
+    )
+    main(parser.parse_args().output_dir)

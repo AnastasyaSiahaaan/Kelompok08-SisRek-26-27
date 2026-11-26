@@ -268,50 +268,90 @@ ranking dua run yang tercatat di evidence W6.
 
 Jalankan perintah dari root repositori dengan Python **3.13.7** (versi yang
 diverifikasi pada Windows) dan dependensi yang dipin di `requirements.txt`.
-Instal dependensi dengan `python -m pip install -r requirements.txt`.
-File training, warm validation, kandidat, dan supporting harus tersedia di
-`data/raw/` dan `data/supporting/`. Training akan diperiksa terhadap ukuran
-427.957 baris, 54.483 user, dan 22.753 item. Tidak ada perintah di bawah yang
-membaca test set.
+Buat virtualenv baru dan instal dependensi dengan
+`python -m pip install -r requirements.txt`. File training, warm validation,
+kandidat, dan supporting harus tersedia di `data/raw/` dan `data/supporting/`.
+Training akan diperiksa terhadap ukuran 427.957 baris, 54.483 user, dan 22.753
+item. Tidak ada perintah di bawah yang membaca test set.
 
-Untuk melindungi hasil resmi, semua baseline memakai
-`RECOMMENDER_RESULTS_DIR=results/w6`. Variabel ini mengubah direktori keluaran
-skrip baseline yang memakai `baseline_common.RESULT_DIR`; skrip dapat menulis
-ulang nama file yang sama di direktori tersebut ketika dijalankan kembali.
-EDA training-only masih menulis ke lokasi tetap `results/eda_train/` dan tidak
-mengikuti variabel lingkungan ini.
+Semua file hasil baru diarahkan ke `results/pre_freeze/`. Variabel lingkungan
+`RECOMMENDER_RESULTS_DIR` mengubah direktori keluaran skrip model yang memakai
+`baseline_common.RESULT_DIR`; menjalankan ulang perintah akan mengganti file
+dengan nama sama **di direktori hasil tersebut**. EDA dan sanity check menerima
+`--output-dir`, sehingga hasil keduanya juga tetap terisolasi di bawah
+`results/pre_freeze/` dan tidak menimpa EDA CP1 atau evidence W6.
 
 ### PowerShell
 
 ```powershell
-python -m pip install -r requirements.txt
-python src/eda_train_only.py
+python -m venv .venv
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install -r requirements.txt
 
-$env:RECOMMENDER_RESULTS_DIR = 'results/w6'
-python src/popularity_baseline.py
-python src/mf_baseline.py
-python src/item_knn_baseline.py
-python src/tfidf_cbf_baseline.py
-python src/hybrid_baseline.py
-python scripts/sanity_check_baselines.py
-python -m pytest -q
+$env:RECOMMENDER_RESULTS_DIR = 'results\pre_freeze'
+& $py src\eda_train_only.py --output-dir results\pre_freeze\eda_train
+& $py src\popularity_baseline.py
+& $py src\mf_baseline.py
+& $py src\item_knn_baseline.py
+& $py src\tfidf_cbf_baseline.py
+& $py src\hybrid_baseline.py
+& $py scripts\sanity_check_baselines.py --output-dir results\pre_freeze\sanity
+& $py -m pytest -q
 Remove-Item Env:RECOMMENDER_RESULTS_DIR
 ```
 
 ### Bash
 
 ```bash
-python -m pip install -r requirements.txt
-python src/eda_train_only.py
+python -m venv .venv
+if [ -x ".venv/bin/python" ]; then
+  VENV_PYTHON=".venv/bin/python"
+else
+  VENV_PYTHON=".venv/Scripts/python.exe"
+fi
+"$VENV_PYTHON" -m pip install -r requirements.txt
 
-export RECOMMENDER_RESULTS_DIR=results/w6
-python src/popularity_baseline.py
-python src/mf_baseline.py
-python src/item_knn_baseline.py
-python src/tfidf_cbf_baseline.py
-python src/hybrid_baseline.py
-python scripts/sanity_check_baselines.py
-python -m pytest -q
+export RECOMMENDER_RESULTS_DIR=results/pre_freeze
+"$VENV_PYTHON" src/eda_train_only.py --output-dir results/pre_freeze/eda_train
+"$VENV_PYTHON" src/popularity_baseline.py
+"$VENV_PYTHON" src/mf_baseline.py
+"$VENV_PYTHON" src/item_knn_baseline.py
+"$VENV_PYTHON" src/tfidf_cbf_baseline.py
+"$VENV_PYTHON" src/hybrid_baseline.py
+"$VENV_PYTHON" scripts/sanity_check_baselines.py --output-dir results/pre_freeze/sanity
+"$VENV_PYTHON" -m pytest -q
+unset RECOMMENDER_RESULTS_DIR
+```
+
+### Eksperimen diagnosis dan tuning pre-freeze
+
+Setelah baseline, jalankan tiga perintah ini untuk membuat varian MF, mencari
+konfigurasi CBF/Hybrid, lalu menghitung metrik kelompok. Grid CBF/Hybrid cukup
+lama; setiap konfigurasi dicatat di `results/pre_freeze/tuning_log.csv`.
+
+PowerShell:
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+$env:RECOMMENDER_RESULTS_DIR = 'results\pre_freeze'
+& $py src\mf_variants.py
+& $py src\pre_freeze_tuning.py
+& $py src\track_a_pre_freeze.py
+Remove-Item Env:RECOMMENDER_RESULTS_DIR
+```
+
+Bash:
+
+```bash
+if [ -x ".venv/bin/python" ]; then
+  VENV_PYTHON=".venv/bin/python"
+else
+  VENV_PYTHON=".venv/Scripts/python.exe"
+fi
+export RECOMMENDER_RESULTS_DIR=results/pre_freeze
+"$VENV_PYTHON" src/mf_variants.py
+"$VENV_PYTHON" src/pre_freeze_tuning.py
+"$VENV_PYTHON" src/track_a_pre_freeze.py
 unset RECOMMENDER_RESULTS_DIR
 ```
 
@@ -319,13 +359,16 @@ unset RECOMMENDER_RESULTS_DIR
 
 | Perintah | Keluaran |
 |---|---|
-| `python src/eda_train_only.py` | Ringkasan dan CSV distribusi/Gini di `results/eda_train/`; tiga PNG EDA |
-| `python src/popularity_baseline.py` | `results/w6/popularity_ranking.csv` dan metrik overall/per-user/per-group |
-| `python src/mf_baseline.py` | `results/w6/mf_recommendations_top10.csv` dan metrik |
-| `python src/item_knn_baseline.py` | Metrik Item-kNN dan `results/w6/knn_missing_candidates.csv` |
-| `python src/tfidf_cbf_baseline.py` | `results/w6/tfidf_cbf_recommendations_top10.csv` dan metrik |
-| `python src/hybrid_baseline.py` | `results/w6/hybrid_recommendations_top10.csv` dan metrik |
-| `python scripts/sanity_check_baselines.py` | `sanity_users.csv`, `sanity_checks.csv`, dan `sample_topn.csv` di `results/w6/` |
+| `src/eda_train_only.py --output-dir results/pre_freeze/eda_train` | Ringkasan, distribusi, Gini, kelompok aktivitas, dan tiga PNG di `results/pre_freeze/eda_train/` |
+| `src/popularity_baseline.py` | Ranking Popularity dan metrik overall/per-user/per-group di `results/pre_freeze/` |
+| `src/mf_baseline.py` | Ranking MF dan metrik overall/per-user/per-group di `results/pre_freeze/` |
+| `src/item_knn_baseline.py` | Metrik Item-kNN dan `knn_missing_candidates.csv` di `results/pre_freeze/` |
+| `src/tfidf_cbf_baseline.py` | Ranking TF-IDF CBF dan metrik di `results/pre_freeze/` |
+| `src/hybrid_baseline.py` | Ranking Hybrid dan metrik di `results/pre_freeze/` |
+| `scripts/sanity_check_baselines.py --output-dir results/pre_freeze/sanity` | Daftar user, checks, dan Top-N di `results/pre_freeze/sanity/` |
+| `src/mf_variants.py` | Diagnosis, varian MF, dan tuning log di `results/pre_freeze/` |
+| `src/pre_freeze_tuning.py` | Semua konfigurasi TF-IDF/Hybrid dan paired CI di `results/pre_freeze/` |
+| `src/track_a_pre_freeze.py` | `track_a_by_group.csv` dan metrik Item-kNN di `results/pre_freeze/` |
 | `python -m pytest -q` | Ringkasan pass/fail tes ke terminal |
 
 Contoh baris terminal dari run terverifikasi:
@@ -338,17 +381,15 @@ Kandidat dalam model: 22672 / 22753
 12 passed
 ```
 
-Sanity check memilih 7 user per kelompok aktivitas (Low/Medium/High) dengan
-seed 42, lalu memeriksa lima model pada dua kali run. Contoh evidence di
-`results/w6/sanity_checks.csv` berisi enam kolom pemeriksaan berstatus PASS
-untuk setiap pasangan user-model; `sample_topn.csv` menyimpan 1.050 rekomendasi
-dengan judul, flag relevansi validation, dan jumlah interaksi training user.
-Validation hanya digunakan untuk memilih populasi evaluable dan memberi flag
-hit, bukan untuk melatih atau tuning model dalam sanity check.
+Sanity check W6 yang sudah dikomit tetap berada di `results/w6/` untuk tes
+konsistensi; perintah di atas menulis run baru ke `results/pre_freeze/sanity/`.
+Tuning pre-freeze memilih konfigurasi dengan NDCG@10 lalu Recall@10, merekam
+setiap percobaan di `results/pre_freeze/tuning_log.csv`, dan hanya menggunakan
+warm validation. Validation tidak digunakan untuk melatih model.
 
 ---
 
-## 12. Experiment Log
+## 13. Experiment Log
 
 Setiap run model dicatat ke `results/experiment_log.csv` oleh `src/experiment_log.py`.
 Format: run_id, timestamp, git_commit, model, params, recall_at_10, ndcg_at_10,

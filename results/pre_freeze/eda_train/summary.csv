@@ -1,0 +1,2 @@
+users,items,interactions,density,sparsity,mean_rating,positive_rating_count,positive_rating_share,timestamp_min_utc,timestamp_max_utc
+54483,22753,427957,0.0003452235820313267,0.9996547764179686,4.452690340384665,367558,0.858866661837521,2003-05-26T23:26:44+00:00,2021-08-11T00:51:30.562000+00:00

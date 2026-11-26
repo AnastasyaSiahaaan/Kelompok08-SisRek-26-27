@@ -9,5 +9,5 @@
   "candidate_count": 22753,
   "evaluable_users": 11659,
   "validation_protocol": "warm; rating>=4; remove training-seen items",
-  "hybrid_component_mf_key": "best_ratings_row_l2_n32"
+  "hybrid_component_mf_key": "official"
 }

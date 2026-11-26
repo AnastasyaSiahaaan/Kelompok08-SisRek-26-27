@@ -642,6 +642,14 @@ def main():
         RESULT_DIR / f"{old_hybrid_key}_user_metrics.csv",
         dtype={"user_id": str},
     )
+    mf_best_metrics = pd.read_csv(
+        RESULT_DIR / f"mf_variant_{best_mf_label}_user_metrics.csv",
+        dtype={"user_id": str},
+    )
+    mf_old_metrics = pd.read_csv(
+        RESULT_DIR / "mf_variant_ratings_n32_user_metrics.csv",
+        dtype={"user_id": str},
+    )
     if any(
         len(frame) != EXPECTED_EVALUABLE_USERS
         for frame in [
@@ -649,14 +657,35 @@ def main():
             cbf_old_metrics,
             hybrid_best_metrics,
             hybrid_old_metrics,
+            mf_best_metrics,
+            mf_old_metrics,
         ]
     ):
         raise AssertionError("Bootstrap inputs do not contain all evaluable users.")
 
     comparisons = []
-    for model_name, old_metrics, best_metrics in [
-        ("TF-IDF CBF", cbf_old_metrics, cbf_best_metrics),
-        ("Hybrid", hybrid_old_metrics, hybrid_best_metrics),
+    for model_name, old_metrics, best_metrics, old_key, best_key in [
+        (
+            "MF",
+            mf_old_metrics,
+            mf_best_metrics,
+            "ratings_n32",
+            best_mf_label,
+        ),
+        (
+            "TF-IDF CBF",
+            cbf_old_metrics,
+            cbf_best_metrics,
+            old_cbf_key,
+            best_cbf["configuration"],
+        ),
+        (
+            "Hybrid",
+            hybrid_old_metrics,
+            hybrid_best_metrics,
+            old_hybrid_key,
+            best_hybrid["configuration"],
+        ),
     ]:
         for row in _paired_bootstrap_delta(
             old_metrics,
@@ -667,14 +696,8 @@ def main():
         ):
             comparisons.append({
                 "model": model_name,
-                "old_configuration": (
-                    old_cbf_key if model_name == "TF-IDF CBF" else old_hybrid_key
-                ),
-                "best_configuration": (
-                    best_cbf["configuration"]
-                    if model_name == "TF-IDF CBF"
-                    else best_hybrid["configuration"]
-                ),
+                "old_configuration": old_key,
+                "best_configuration": best_key,
                 **row,
             })
     pd.DataFrame(comparisons).to_csv(
@@ -693,7 +716,7 @@ def main():
         "candidate_count": len(candidates),
         "evaluable_users": len(data[2]),
         "validation_protocol": "warm; rating>=4; remove training-seen items",
-        "hybrid_component_mf_key": best_component_key,
+        "hybrid_component_mf_key": best_hybrid["mf_component"],
     }
     (OUTPUT_DIR / "selected_configurations.json").write_text(
         json.dumps(selection, indent=2),

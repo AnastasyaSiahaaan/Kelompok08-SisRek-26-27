@@ -79,7 +79,7 @@ reference if that exact configuration is not already in the grid.
 
 ## Paired intervals and Track A
 
-Compare the selected best CBF and Hybrid configurations with their old
+Compare the selected best MF, CBF, and Hybrid configurations with their old
 counterparts using 1,000 paired user-level bootstrap resamples, seed 42. For
 Track A, use the fixed config groups Low (1–5), Medium (6–8), High (9+), and
 1,000 paired user bootstrap resamples per group. Report percentile 95% CIs.

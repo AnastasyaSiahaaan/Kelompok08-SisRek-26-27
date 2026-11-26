@@ -1,5 +1,6 @@
 """Generate training-only EDA outputs for the Track A project."""
 
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -73,8 +74,11 @@ def activity_group_sizes(activity, evaluable_user_ids):
     return pd.DataFrame(rows)
 
 
-def main():
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+def main(output_dir=OUTPUT_DIR):
+    output_dir = Path(output_dir)
+    if not output_dir.is_absolute():
+        output_dir = BASE_DIR / output_dir
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     train = pd.read_csv(
         TRAIN_PATH,
@@ -127,7 +131,7 @@ def main():
             }
         ]
     )
-    summary.to_csv(OUTPUT_DIR / "summary.csv", index=False)
+    summary.to_csv(output_dir / "summary.csv", index=False)
 
     (
         train.groupby("rating")
@@ -135,7 +139,7 @@ def main():
         .rename("interactions")
         .reset_index()
         .sort_values("rating")
-        .to_csv(OUTPUT_DIR / "rating_distribution.csv", index=False)
+        .to_csv(output_dir / "rating_distribution.csv", index=False)
     )
 
     for name, counts in (
@@ -148,7 +152,7 @@ def main():
             .rename("entity_count")
             .reset_index()
             .sort_values("train_interactions")
-            .to_csv(OUTPUT_DIR / name, index=False)
+            .to_csv(output_dir / name, index=False)
         )
 
     sorted_item_counts = item_counts["train_interactions"].sort_values(
@@ -167,7 +171,7 @@ def main():
             }
         )
     pd.DataFrame(concentration_rows).to_csv(
-        OUTPUT_DIR / "popularity_concentration.csv", index=False
+        output_dir / "popularity_concentration.csv", index=False
     )
 
     pd.DataFrame(
@@ -175,7 +179,7 @@ def main():
             {"entity": "user", "gini": gini(user_counts["train_interactions"])},
             {"entity": "item", "gini": gini(item_counts["train_interactions"])},
         ]
-    ).to_csv(OUTPUT_DIR / "gini_coefficients.csv", index=False)
+    ).to_csv(output_dir / "gini_coefficients.csv", index=False)
 
     group_sizes = activity_group_sizes(
         user_counts,
@@ -189,7 +193,7 @@ def main():
         group_sizes["population"] == "evaluable_users", "users"
     ].sum() != 11_659:
         raise AssertionError("Activity groups do not cover all evaluable users.")
-    group_sizes.to_csv(OUTPUT_DIR / "activity_group_sizes.csv", index=False)
+    group_sizes.to_csv(output_dir / "activity_group_sizes.csv", index=False)
 
     fig, ax = plt.subplots(figsize=(7, 4))
     ratings = sorted(train["rating"].dropna().unique())
@@ -205,7 +209,7 @@ def main():
     )
     ax.set_xticks(ratings)
     fig.tight_layout()
-    fig.savefig(OUTPUT_DIR / "rating_histogram.png", dpi=200)
+    fig.savefig(output_dir / "rating_histogram.png", dpi=200)
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7, 4))
@@ -219,7 +223,7 @@ def main():
         ylabel="Users (log scale)",
     )
     fig.tight_layout()
-    fig.savefig(OUTPUT_DIR / "user_interaction_distribution.png", dpi=200)
+    fig.savefig(output_dir / "user_interaction_distribution.png", dpi=200)
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7, 4))
@@ -233,12 +237,19 @@ def main():
         ylabel="Interactions (log scale)",
     )
     fig.tight_layout()
-    fig.savefig(OUTPUT_DIR / "item_popularity_rank.png", dpi=200)
+    fig.savefig(output_dir / "item_popularity_rank.png", dpi=200)
     plt.close(fig)
 
     print(summary.to_string(index=False))
-    print(f"EDA outputs written to {OUTPUT_DIR}")
+    print(f"EDA outputs written to {output_dir}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=OUTPUT_DIR,
+        help="Output directory (default: results/eda_train).",
+    )
+    main(parser.parse_args().output_dir)

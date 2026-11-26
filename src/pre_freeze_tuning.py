@@ -12,7 +12,12 @@ from sklearn.preprocessing import normalize
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-OUTPUT_DIR = BASE_DIR / "results" / "pre_freeze"
+OUTPUT_DIR = Path(
+    os.environ.get(
+        "RECOMMENDER_RESULTS_DIR",
+        BASE_DIR / "results" / "pre_freeze",
+    )
+)
 os.environ["RECOMMENDER_RESULTS_DIR"] = str(OUTPUT_DIR)
 
 from baseline_common import (  # noqa: E402
@@ -22,6 +27,7 @@ from baseline_common import (  # noqa: E402
 )
 from config import (  # noqa: E402
     HYBRID_CONFIG,
+    ITEM_KNN_CONFIG,
     MF_CONFIG,
     RANDOM_SEED,
     TFIDF_CONFIG,
@@ -717,6 +723,23 @@ def main():
         "evaluable_users": len(data[2]),
         "validation_protocol": "warm; rating>=4; remove training-seen items",
         "hybrid_component_mf_key": best_hybrid["mf_component"],
+        "mf_parameters": {
+            "configuration": best_mf_label,
+            "representation": str(best_mf["representation"]),
+            "n_components": int(best_mf["n_components"]),
+            "n_iter": MF_CONFIG["n_iter"],
+            "random_state": RANDOM_SEED,
+        },
+        "tfidf_parameters": json.loads(best_cbf["parameters"]),
+        "hybrid_parameters": {
+            "configuration": best_hybrid["configuration"],
+            "mf_component": best_hybrid["mf_component"],
+            "cbf_component": best_hybrid["cbf_component"],
+            "alpha": float(best_hybrid["alpha"]),
+            "fusion": best_hybrid["fusion"],
+            "rrf_k": RRF_K if best_hybrid["fusion"] == "rrf_k60" else None,
+        },
+        "item_knn_parameters": dict(ITEM_KNN_CONFIG),
     }
     (OUTPUT_DIR / "selected_configurations.json").write_text(
         json.dumps(selection, indent=2),

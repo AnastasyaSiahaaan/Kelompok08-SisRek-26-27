@@ -14,7 +14,12 @@ from sklearn.preprocessing import normalize
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-OUTPUT_DIR = BASE_DIR / "results" / "pre_freeze"
+OUTPUT_DIR = Path(
+    os.environ.get(
+        "RECOMMENDER_RESULTS_DIR",
+        BASE_DIR / "results" / "pre_freeze",
+    )
+)
 os.environ["RECOMMENDER_RESULTS_DIR"] = str(OUTPUT_DIR)
 
 from baseline_common import (  # noqa: E402

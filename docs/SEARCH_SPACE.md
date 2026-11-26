@@ -77,6 +77,26 @@ This is at most 20 grid configurations, plus the old hybrid configuration
 (official MF, old CBF parameters/profile, alpha 0.5, min-max) as the comparison
 reference if that exact configuration is not already in the grid.
 
+## CP2 Hybrid ablation (specified before execution)
+
+Run exactly four warm-validation configurations to separate the effect of the
+selected rating-weighted CBF profile from the selected RRF fusion. Keep the
+selected Hybrid's MF component and selected TF-IDF vectorizer fixed; use
+`alpha=0.5` for each fusion, with seed 42, the same 22,753 warm candidates,
+rating `>= 4` relevance, and training-seen item exclusion:
+
+| CBF profile | Fusion | Parameters |
+|---|---|---|
+| `mean` | `minmax` | per-user min-max scores, `alpha=0.5` |
+| `mean` | `rrf` | reciprocal-rank fusion, `alpha=0.5`, `k=60` |
+| `rating_weighted_mean` | `minmax` | per-user min-max scores, `alpha=0.5` |
+| `rating_weighted_mean` | `rrf` | reciprocal-rank fusion, `alpha=0.5`, `k=60` |
+
+Log all four attempts in `results/cp2/tuning_log.csv`. Calculate paired
+user-level 95% bootstrap intervals (1,000 resamples, seed 42) for Recall@10 and
+NDCG@10 differences against `hybrid_old_reference`. This ablation is diagnostic
+only and does not change `selected_configurations.json`.
+
 ## Paired intervals and Track A
 
 Compare the selected best MF, CBF, and Hybrid configurations with their old

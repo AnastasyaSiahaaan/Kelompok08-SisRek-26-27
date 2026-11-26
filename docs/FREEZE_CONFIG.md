@@ -71,5 +71,5 @@ Generated from `results/cp2/selected_configurations.json` by `scripts/export_fre
 
 ## Git provenance
 
-- **Commit:** `7ef97ef554ed856d34ba7d1c761efebd5e854851`
+- **Commit:** `a66610d0fe7eabc92876ae4d1ef7431778272a6b`
 - **Working tree:** **dirty**

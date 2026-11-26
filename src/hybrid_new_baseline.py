@@ -20,6 +20,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
 from baseline_common import (
+    assert_same_candidates,
     load_data,
     evaluate_rankings,
     load_items_train_only,
@@ -179,6 +180,7 @@ def main():
     train["item_id"] = train["item_id"].astype(str)
 
     candidate_ids_all = candidates["item_id"].astype(str).tolist()
+    assert_same_candidates(candidate_ids_all, candidates["item_id"])
     cand_global_map = {item: i for i, item in enumerate(candidate_ids_all)}
     n_cand_all = len(candidate_ids_all)
 

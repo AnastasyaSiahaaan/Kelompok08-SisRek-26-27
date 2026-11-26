@@ -9,7 +9,13 @@ Test set TIDAK dipakai di mana pun.
 
 import pandas as pd
 
-from baseline_common import load_data, evaluate_rankings, RAW_DIR, RESULT_DIR
+from baseline_common import (
+    assert_same_candidates,
+    load_data,
+    evaluate_rankings,
+    RAW_DIR,
+    RESULT_DIR,
+)
 from config import POP_RECENCY_CONFIG, make_run_id
 
 
@@ -65,6 +71,7 @@ def main():
         by=["positive_interactions", "item_id"],
         ascending=[False, True],
     ).reset_index(drop=True)
+    assert_same_candidates(popularity["item_id"], candidates["item_id"])
 
     print("\n=== TOP 10 POPULARITY RECENCY BASELINE ===")
     print(popularity.head(10).to_string(index=False))

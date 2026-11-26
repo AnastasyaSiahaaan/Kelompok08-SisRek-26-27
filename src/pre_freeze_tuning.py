@@ -22,6 +22,7 @@ os.environ["RECOMMENDER_RESULTS_DIR"] = str(OUTPUT_DIR)
 
 from baseline_common import (  # noqa: E402
     RESULT_DIR,
+    assert_same_candidates,
     load_data,
     load_items_train_only,
 )
@@ -185,6 +186,7 @@ def _rank_cbf_config(data, items, vector_config, profile_config):
         str(item_id): index for index, item_id in enumerate(items["item_id"])
     }
     candidate_ids = sorted(candidates["item_id"].astype(str).tolist())
+    assert_same_candidates(candidate_ids, candidates["item_id"])
     candidate_matrix = item_matrix[
         np.asarray([item_positions[item_id] for item_id in candidate_ids], dtype=int)
     ]
@@ -338,6 +340,7 @@ def _generate_hybrid_rankings(
 ):
     train, _, users, candidates, _ = data
     candidate_ids = sorted(candidates["item_id"].astype(str).tolist())
+    assert_same_candidates(candidate_ids, candidates["item_id"])
 
     histories, seen = _history_maps(train)
     candidate_factors_by_mf = {}

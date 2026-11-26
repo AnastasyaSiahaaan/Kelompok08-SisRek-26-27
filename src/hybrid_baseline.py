@@ -9,6 +9,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
 from baseline_common import (
+    assert_same_candidates,
     load_data,
     evaluate_rankings,
     load_items_train_only,
@@ -101,6 +102,7 @@ def main():
         str(item) for item in candidates["item_id"]
         if str(item) in item_to_idx and str(item) in item_text_idx
     ]
+    assert_same_candidates(candidate_ids, candidates["item_id"])
 
     candidate_mf_idx = np.array(
         [item_to_idx[item] for item in candidate_ids], dtype=int

@@ -7,6 +7,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
 from baseline_common import (
+    assert_same_candidates,
     load_data,
     evaluate_rankings,
     load_items_train_only,
@@ -102,6 +103,7 @@ candidate_ids = [
     for item_id in candidates["item_id"].astype(str).tolist()
     if item_id in item_to_idx
 ]
+assert_same_candidates(candidate_ids, candidates["item_id"])
 
 candidate_indices = np.array(
     [item_to_idx[item_id] for item_id in candidate_ids],

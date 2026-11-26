@@ -24,6 +24,7 @@ from sklearn.preprocessing import normalize
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from baseline_common import (
+    assert_same_candidates,
     load_data,
     evaluate_rankings,
     load_items_train_only,
@@ -131,6 +132,7 @@ def tune_hybrid_extended(train, validation, users, candidates, activity):
         str(i) for i in candidates["item_id"]
         if str(i) in item_to_idx and str(i) in item_text_idx
     ]
+    assert_same_candidates(candidate_ids, candidates["item_id"])
     cand_mf = item_factors[np.array([item_to_idx[c] for c in candidate_ids], dtype=int)]
     cand_text = X[np.array([item_text_idx[c] for c in candidate_ids], dtype=int)]
 
@@ -219,6 +221,7 @@ def tune_mf_multiseed(train, validation, users, candidates, activity):
         str(item) for item in candidates["item_id"]
         if str(item) in item_to_idx
     ]
+    assert_same_candidates(candidate_ids, candidates["item_id"])
     candidate_indices = np.array([item_to_idx[c] for c in candidate_ids], dtype=int)
     train_seen = train.groupby("user_id")["item_id"].apply(set).to_dict()
     evaluable_users = users["user_id"].astype(str).tolist()

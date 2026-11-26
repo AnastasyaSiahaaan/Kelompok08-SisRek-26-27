@@ -24,6 +24,7 @@ os.environ["RECOMMENDER_RESULTS_DIR"] = str(OUTPUT_DIR)
 
 from baseline_common import (  # noqa: E402
     RESULT_DIR,
+    assert_same_candidates,
     assert_training_integrity,
     evaluate_rankings,
     load_data,
@@ -163,6 +164,7 @@ def _rank_popularity(data, positive_threshold):
     positive = train.loc[train["rating"] >= positive_threshold]
     counts = positive.groupby("item_id").size().to_dict()
     candidate_ids = sorted(candidates["item_id"].astype(str).tolist())
+    assert_same_candidates(candidate_ids, candidates["item_id"])
     ordered = sorted(candidate_ids, key=lambda item: (-counts.get(item, 0), item))
     seen = train.groupby("user_id")["item_id"].apply(set).to_dict()
     rankings = {
@@ -203,6 +205,7 @@ def _recommend_mf(data, fitted):
     train, _, users, candidates, _ = data
     _, _, _, user_to_idx, item_to_idx, user_factors, item_factors = fitted
     candidate_ids = sorted(candidates["item_id"].astype(str).tolist())
+    assert_same_candidates(candidate_ids, candidates["item_id"])
     candidate_indices = np.asarray(
         [item_to_idx[item_id] for item_id in candidate_ids],
         dtype=int,
@@ -262,6 +265,7 @@ def _validate_inputs(data):
         )
     if candidate_ids != set(train["item_id"].astype(str)):
         raise AssertionError("Warm candidates do not match training item IDs.")
+    assert_same_candidates(candidate_ids, candidates["item_id"])
 
 
 def main():

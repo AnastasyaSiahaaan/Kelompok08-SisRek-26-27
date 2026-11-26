@@ -24,6 +24,7 @@ from sklearn.preprocessing import normalize
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from baseline_common import (
+    assert_same_candidates,
     load_data,
     evaluate_rankings,
     load_items_train_only,
@@ -100,6 +101,7 @@ def tune_mf(train, validation, users, candidates, activity):
         str(item) for item in candidates["item_id"]
         if str(item) in item_to_idx
     ]
+    assert_same_candidates(candidate_ids, candidates["item_id"])
     candidate_indices = np.array([item_to_idx[c] for c in candidate_ids], dtype=int)
     train_seen = train.groupby("user_id")["item_id"].apply(set).to_dict()
     evaluable_users = users["user_id"].astype(str).tolist()
@@ -188,6 +190,7 @@ def tune_tfidf(train, validation, users, candidates, activity):
         item_to_idx = {item: i for i, item in enumerate(items["item_id"])}
 
         candidate_ids = [str(i) for i in candidates["item_id"] if str(i) in item_to_idx]
+        assert_same_candidates(candidate_ids, candidates["item_id"])
         candidate_matrix = X[np.array([item_to_idx[c] for c in candidate_ids], dtype=int)]
 
         rankings = {}
@@ -260,6 +263,7 @@ def tune_hybrid(train, validation, users, candidates, activity, best_mf_n, best_
         str(i) for i in candidates["item_id"]
         if str(i) in item_to_idx and str(i) in item_text_idx
     ]
+    assert_same_candidates(candidate_ids, candidates["item_id"])
     cand_mf = item_factors[np.array([item_to_idx[c] for c in candidate_ids], dtype=int)]
     cand_text = X[np.array([item_text_idx[c] for c in candidate_ids], dtype=int)]
 

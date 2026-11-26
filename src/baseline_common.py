@@ -19,6 +19,7 @@ RESULT_DIR.mkdir(parents=True, exist_ok=True)
 EXPECTED_TRAIN_ROWS = 427_957
 EXPECTED_TRAIN_USERS = 54_483
 EXPECTED_TRAIN_ITEMS = 22_753
+EXPECTED_WARM_CANDIDATES = 22_753
 
 
 def assert_training_integrity(train):
@@ -39,6 +40,91 @@ def assert_training_integrity(train):
         )
 
 
+def _item_ids(values):
+    if isinstance(values, pd.DataFrame):
+        if "item_id" not in values.columns:
+            raise ValueError("Candidate DataFrame must contain an item_id column.")
+        values = values["item_id"]
+    return [str(item_id) for item_id in values]
+
+
+def assert_temporal_split(train, validation):
+    if "timestamp" not in train or "timestamp" not in validation:
+        raise AssertionError("Temporal split check requires timestamp columns.")
+    if train.empty or validation.empty:
+        raise AssertionError("Temporal split check requires non-empty data.")
+
+    def to_utc(series):
+        if pd.api.types.is_numeric_dtype(series):
+            return pd.to_datetime(series, unit="ms", utc=True, errors="coerce")
+        return pd.to_datetime(series, utc=True, errors="coerce")
+
+    train_timestamps = to_utc(train["timestamp"])
+    validation_timestamps = to_utc(validation["timestamp"])
+    if train_timestamps.isna().any() or validation_timestamps.isna().any():
+        raise AssertionError("Temporal split contains missing or invalid timestamps.")
+    train_max = train_timestamps.max()
+    validation_min = validation_timestamps.min()
+    print(f"Training max timestamp (UTC): {train_max.isoformat()}")
+    print(f"Validation min timestamp (UTC): {validation_min.isoformat()}")
+    if train_max >= validation_min:
+        raise AssertionError(
+            "Temporal split violation: maximum training timestamp must be "
+            "earlier than minimum validation timestamp."
+        )
+
+
+def assert_same_candidates(ranked_candidates, expected_candidates):
+    ranked_ids = _item_ids(ranked_candidates)
+    expected_ids = _item_ids(expected_candidates)
+    ranked_set = set(ranked_ids)
+    expected_set = set(expected_ids)
+    if len(expected_ids) != EXPECTED_WARM_CANDIDATES or len(expected_set) != EXPECTED_WARM_CANDIDATES:
+        raise AssertionError(
+            "Expected candidate universe must contain exactly "
+            f"{EXPECTED_WARM_CANDIDATES} unique warm items; got "
+            f"{len(expected_ids)} rows and {len(expected_set)} unique."
+        )
+    if len(ranked_ids) != len(ranked_set):
+        raise AssertionError("Model candidate universe contains duplicate item IDs.")
+    if ranked_set != expected_set:
+        missing = sorted(expected_set - ranked_set)[:5]
+        extra = sorted(ranked_set - expected_set)[:5]
+        raise AssertionError(
+            "Model must rank the exact warm candidate universe "
+            f"({EXPECTED_WARM_CANDIDATES} items); missing={missing}, extra={extra}."
+        )
+
+
+def assert_no_seen_items(rankings, train):
+    seen_by_user = (
+        train.assign(
+            user_id=train["user_id"].astype(str),
+            item_id=train["item_id"].astype(str),
+        )
+        .groupby("user_id")["item_id"]
+        .apply(set)
+        .to_dict()
+    )
+    for user_id, ranked_items in rankings.items():
+        seen = seen_by_user.get(str(user_id), set())
+        overlap = seen.intersection(str(item_id) for item_id in ranked_items)
+        if overlap:
+            raise AssertionError(
+                f"Ranking for user {user_id} contains training-seen items: "
+                f"{sorted(overlap)[:5]}."
+            )
+
+
+def assert_top10_unique(rankings):
+    for user_id, ranked_items in rankings.items():
+        top10 = [str(item_id) for item_id in list(ranked_items)[:10]]
+        if len(top10) != len(set(top10)):
+            raise AssertionError(
+                f"Top-10 ranking for user {user_id} contains duplicate item IDs."
+            )
+
+
 def load_data():
     """Memuat data train, validation warm, kandidat, dan aktivitas pengguna."""
     train = pd.read_csv(
@@ -51,6 +137,7 @@ def load_data():
         SUPPORT_DIR / "interactions_validation_warm.csv",
         dtype={"user_id": str, "item_id": str},
     )
+    assert_temporal_split(train, validation)
 
     users = pd.read_csv(
         SUPPORT_DIR / "evaluable_users_validation_warm.csv",
@@ -61,6 +148,7 @@ def load_data():
         RAW_DIR / "candidate_items_warm.csv",
         dtype={"item_id": str},
     )
+    assert_same_candidates(candidates, candidates)
 
     activity = pd.read_csv(
         SUPPORT_DIR / "user_activity_train.csv",
@@ -280,6 +368,7 @@ def evaluate_rankings(
     )
 
     rows = []
+    evaluated_rankings = {}
 
     for user_id in sorted(evaluated_users):
         # Item relevan harus berada dalam kandidat dan belum muncul di train.
@@ -308,6 +397,7 @@ def evaluate_rankings(
 
             if len(recommendations) == 10:
                 break
+        evaluated_rankings[user_id] = recommendations
 
         metric_values = calculate_recall_ndcg_at_k(
             recommendations,
@@ -340,6 +430,8 @@ def evaluate_rankings(
             "MRR@10": mrr,
         })
 
+    assert_no_seen_items(evaluated_rankings, train)
+    assert_top10_unique(evaluated_rankings)
     user_metrics = pd.DataFrame(rows)
 
     # Simpan metrik masing-masing pengguna.

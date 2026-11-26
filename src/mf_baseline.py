@@ -7,6 +7,7 @@ from scipy.sparse import coo_matrix
 from sklearn.decomposition import TruncatedSVD
 
 from baseline_common import (
+    assert_same_candidates,
     load_data,
     evaluate_rankings,
     RESULT_DIR,
@@ -85,6 +86,7 @@ candidate_item_ids = [
     for item_id in candidates["item_id"].astype(str).tolist()
     if item_id in item_to_idx
 ]
+assert_same_candidates(candidate_item_ids, candidates["item_id"])
 
 candidate_indices = np.array(
     [item_to_idx[item_id] for item_id in candidate_item_ids],

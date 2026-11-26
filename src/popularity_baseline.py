@@ -3,7 +3,12 @@ from pathlib import Path
 from matplotlib.pylab import positive
 import pandas as pd
 
-from baseline_common import load_data, evaluate_rankings, RESULT_DIR
+from baseline_common import (
+    assert_same_candidates,
+    load_data,
+    evaluate_rankings,
+    RESULT_DIR,
+)
 
 
 def main():
@@ -61,6 +66,7 @@ def main():
         candidates=candidates,
         activity=activity
     )
+    assert_same_candidates(popularity["item_id"], candidates["item_id"])
 
 
 if __name__ == "__main__":

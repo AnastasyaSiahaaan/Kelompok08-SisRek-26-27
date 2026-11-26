@@ -18,7 +18,12 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
 
-from baseline_common import load_data, evaluate_rankings, RESULT_DIR
+from baseline_common import (
+    assert_same_candidates,
+    load_data,
+    evaluate_rankings,
+    RESULT_DIR,
+)
 from config import ITEM_KNN_CONFIG, POPULARITY_CONFIG, make_run_id
 
 
@@ -179,6 +184,7 @@ def main():
 
     # 3. Retain the full candidate universe; items absent from the model score zero.
     candidate_ids = candidates["item_id"].astype(str).tolist()
+    assert_same_candidates(candidate_ids, candidates["item_id"])
     scored_candidate_positions = np.array(
         [
             position

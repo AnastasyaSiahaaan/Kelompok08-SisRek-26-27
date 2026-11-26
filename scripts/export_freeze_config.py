@@ -105,7 +105,10 @@ def main():
         f"{int(bin_edges[2])}; "
         f"{TRACK_A_ACTIVITY_LABELS[2]}: >= {int(bin_edges[2]) + 1}"
     )
-    checksums = {str(path.relative_to(ROOT)): _sha256(path) for path in INPUT_FILES}
+    checksums = {
+        path.relative_to(ROOT).as_posix(): _sha256(path)
+        for path in INPUT_FILES
+    }
     lines = [
         "# Freeze Configuration",
         "",

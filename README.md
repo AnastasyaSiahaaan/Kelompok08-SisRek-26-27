@@ -367,3 +367,32 @@ Lihat `docs/FREEZE_CONFIG.md` untuk:
 - Daftar 7 uji konfirmatori dengan Bonferroni k=7
 - Catatan bahwa C7 (DoD) adalah eksploratori di validation dan
   baru konfirmatori di FinalTest
+
+## Evaluasi Final (W13)
+
+Smoke test validation dapat dijalankan kapan saja dan tidak memerlukan flag
+konfirmasi:
+
+```powershell
+python scripts/run_final_eval.py --split validation --output-dir results/final_smoke
+```
+
+Sebelum evaluasi test pada W13, isi tiga path `FINAL_TEST_PATHS` di
+`config/final_eval.py` menggunakan file paket FinalTest yang telah dibuka.
+Jangan menebak nama atau lokasi file. Jalankan satu kali dari checkout bersih
+yang memiliki tag `freeze-v1` sebagai leluhur:
+
+```powershell
+python scripts/run_final_eval.py --split test --output-dir results/final --confirm-final-test
+```
+
+Runner menolak test jika tag/riwayat kode beku, status working tree, checksum
+input, path konfigurasi, atau konfirmasi tidak sesuai. Ia juga menolak run
+kedua jika `results/final/.lock` sudah ada atau run selesai terdeteksi. Jangan
+menghapus lock atau mengulang evaluasi; lock hanya boleh dihapus manual setelah
+keputusan kelompok yang terdokumentasi.
+
+Keluaran (metrik keseluruhan dan per-user, metrik per kelompok dengan bootstrap
+CI, paired differences, cakupan, analisis galat, contoh Top-10, dan
+`run_manifest.json`) ditulis ke direktori `--output-dir`. Test tidak boleh
+dijalankan sebelum W13 dan persetujuan kelompok.

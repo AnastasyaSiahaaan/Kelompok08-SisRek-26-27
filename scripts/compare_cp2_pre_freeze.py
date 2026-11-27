@@ -70,8 +70,16 @@ def _compare_tuning_log(rows):
         raise AssertionError("Tuning log has duplicate model/parameter records.")
     old = old.set_index(keys).sort_index()
     new = new.set_index(keys).sort_index()
-    if not old.index.equals(new.index):
-        raise AssertionError("Tuning log model/parameter rows differ.")
+    if not old.index.difference(new.index).empty:
+        raise AssertionError("Tuning log is missing pre-freeze model/parameter rows.")
+    extra_rows = new.index.difference(old.index)
+    if len(extra_rows) != 4 or any(
+        not model.startswith("hybrid_ablation_") for model, _ in extra_rows
+    ):
+        raise AssertionError(
+            "Tuning log must contain only the four declared Hybrid ablation "
+            "rows in addition to the pre-freeze rows."
+        )
     for key in old.index:
         label = f"{key[0]} | {key[1]}"
         for field in ("Recall@10", "NDCG@10"):

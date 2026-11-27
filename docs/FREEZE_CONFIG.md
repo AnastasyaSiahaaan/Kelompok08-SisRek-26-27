@@ -47,7 +47,18 @@ Generated from `results/cp2/selected_configurations.json` by `scripts/export_fre
   "rrf_k": 60
 }
 ```
+- **Reported standalone MF baseline:** `ratings_row_l2_n32`.
+- **Hybrid MF component:** `official` (official/original MF); this differs from the reported standalone L2 MF baseline.
+- **Hybrid selection basis:** selected using warm validation, following `NDCG@10, then Recall@10, then configuration name`.
+- **Matched Hybrid component comparison on warm validation (metrics from `hybrid_variant_results.csv`):**
+
+| MF component | Configuration | Recall@10 | NDCG@10 |
+|---|---|---:|---:|
+| `official` | `hybrid_mf_official_alpha_0p5_fusion_rrf_k60` | 0.017408948265304466 | 0.010388949799151994 |
+| `best_ratings_row_l2_n32` | `hybrid_mf_best_ratings_row_l2_n32_alpha_0p5_fusion_rrf_k60` | 0.01639897970987747 | 0.010230062312798473 |
+
 - **Item-kNN shrinkage:** `500`
+- **Item-kNN role:** additional collaborative-filtering comparison; MF is the primary collaborative baseline.
 
 ## Runtime and protocol
 
@@ -71,5 +82,5 @@ Generated from `results/cp2/selected_configurations.json` by `scripts/export_fre
 
 ## Git provenance
 
-- **Commit:** `a66610d0fe7eabc92876ae4d1ef7431778272a6b`
-- **Working tree:** **dirty**
+- **Commit:** `d4c56eb2bdbc03c510820e1c6ed7d94eeeb73391`
+- **Working tree:** **clean**

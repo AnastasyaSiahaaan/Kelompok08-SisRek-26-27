@@ -1,0 +1,50 @@
+{
+  "seed": 42,
+  "selection_metric": "NDCG@10, then Recall@10, then configuration name",
+  "best_mf": "ratings_row_l2_n32",
+  "best_cbf": "cbf_vocab100_min2_bi_rating_weighted_mean",
+  "old_cbf": "cbf_vocab100_min2_bi_mean",
+  "best_hybrid": "hybrid_mf_official_alpha_0p5_fusion_rrf_k60",
+  "old_hybrid": "hybrid_old_reference",
+  "candidate_count": 22753,
+  "evaluable_users": 11659,
+  "validation_protocol": "warm; rating>=4; remove training-seen items",
+  "hybrid_component_mf_key": "official",
+  "mf_parameters": {
+    "configuration": "ratings_row_l2_n32",
+    "representation": "full ratings; user rows L2 normalized",
+    "n_components": 32,
+    "n_iter": 7,
+    "random_state": 42
+  },
+  "tfidf_parameters": {
+    "max_features": 100000,
+    "min_df": 2,
+    "ngram_range": [
+      1,
+      2
+    ],
+    "profile": "rating_weighted_mean",
+    "seed": 42,
+    "stop_words": "english",
+    "text_columns": [
+      "title",
+      "main_category",
+      "categories",
+      "features",
+      "description",
+      "content_text_basic"
+    ]
+  },
+  "hybrid_parameters": {
+    "configuration": "hybrid_mf_official_alpha_0p5_fusion_rrf_k60",
+    "mf_component": "official",
+    "cbf_component": "cbf_vocab100_min2_bi_rating_weighted_mean",
+    "alpha": 0.5,
+    "fusion": "rrf_k60",
+    "rrf_k": 60
+  },
+  "item_knn_parameters": {
+    "shrinkage": 500
+  }
+}

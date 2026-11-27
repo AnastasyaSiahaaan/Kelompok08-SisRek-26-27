@@ -1,0 +1,2 @@
+item_count,score_definition,popularity_definition,pearson_score_vs_positive_count,spearman_score_vs_positive_count,pearson_score_vs_log1p_positive_count,spearman_score_vs_log1p_positive_count
+22753,mean predicted MF score over evaluable users,positive training interactions (rating >= 4),0.9508845622869996,0.8096793510888713,0.5040010003533062,0.8096793510888713

@@ -1,0 +1,7 @@
+population,activity_group,users,share
+all_training_users,Low,22117,0.4059431382266028
+all_training_users,Medium,18197,0.3339940898996017
+all_training_users,High,14169,0.2600627718737955
+evaluable_users,Low,6105,0.523629813877691
+evaluable_users,Medium,2364,0.20276181490693884
+evaluable_users,High,3190,0.2736083712153701

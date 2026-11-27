@@ -1,5 +1,6 @@
 """Generate the experiment freeze record from selected CP2 artifacts."""
 
+import csv
 import hashlib
 import importlib.metadata
 import json
@@ -57,6 +58,52 @@ def _versions():
     return versions
 
 
+def _hybrid_variant_comparison(selection):
+    results_path = RESULT_DIR / "hybrid_variant_results.csv"
+    if not results_path.is_file():
+        raise FileNotFoundError(
+            f"Missing generated Hybrid variant results: {results_path}"
+        )
+
+    l2_configuration = selection["best_hybrid"].replace(
+        "hybrid_mf_official_",
+        f"hybrid_mf_best_{selection['best_mf']}_",
+        1,
+    )
+    with results_path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = {
+            row["configuration"]: row
+            for row in csv.DictReader(stream)
+        }
+
+    try:
+        official = rows[selection["best_hybrid"]]
+        l2 = rows[l2_configuration]
+    except KeyError as exc:
+        raise ValueError(
+            "Selected Hybrid or matched L2-component comparison is missing "
+            f"from {results_path}: {exc}"
+        ) from exc
+
+    expected_l2_component = f"best_{selection['best_mf']}"
+    if official["mf_component"] != selection["hybrid_component_mf_key"]:
+        raise ValueError(
+            "Selected Hybrid MF component does not match the recorded "
+            "hybrid_component_mf_key."
+        )
+    if l2["mf_component"] != expected_l2_component:
+        raise ValueError(
+            "Matched L2 Hybrid result does not use the selected best_mf."
+        )
+    for field in ("cbf_component", "alpha", "fusion"):
+        if official[field] != l2[field]:
+            raise ValueError(
+                f"Hybrid comparison rows differ in {field}: "
+                f"{official[field]} != {l2[field]}"
+            )
+    return official, l2
+
+
 def _fence(value):
     return "```json\n" + json.dumps(value, indent=2, sort_keys=True) + "\n```"
 
@@ -90,6 +137,11 @@ def main():
             "Selected configuration lacks required fields: "
             + ", ".join(sorted(missing))
         )
+    if "hybrid_component_mf_key" not in selection:
+        raise ValueError(
+            "Selected configuration lacks hybrid_component_mf_key."
+        )
+    hybrid_official, hybrid_l2 = _hybrid_variant_comparison(selection)
 
     if not all(path.is_file() for path in INPUT_FILES):
         absent = [str(path) for path in INPUT_FILES if not path.is_file()]
@@ -123,7 +175,28 @@ def main():
         _fence(selection["tfidf_parameters"]),
         f"- **Hybrid:** `{selection['best_hybrid']}`",
         _fence(selection["hybrid_parameters"]),
+        "- **Reported standalone MF baseline:** "
+        f"`{selection['best_mf']}`.",
+        "- **Hybrid MF component:** "
+        f"`{selection['hybrid_component_mf_key']}` (official/original MF); "
+        "this differs from the reported standalone L2 MF baseline.",
+        "- **Hybrid selection basis:** selected using warm validation, "
+        f"following `{selection['selection_metric']}`.",
+        "- **Matched Hybrid component comparison on warm validation "
+        "(metrics from `hybrid_variant_results.csv`):**",
+        "",
+        "| MF component | Configuration | Recall@10 | NDCG@10 |",
+        "|---|---|---:|---:|",
+        f"| `{hybrid_official['mf_component']}` | "
+        f"`{hybrid_official['configuration']}` | "
+        f"{hybrid_official['Recall@10']} | {hybrid_official['NDCG@10']} |",
+        f"| `{hybrid_l2['mf_component']}` | "
+        f"`{hybrid_l2['configuration']}` | "
+        f"{hybrid_l2['Recall@10']} | {hybrid_l2['NDCG@10']} |",
+        "",
         f"- **Item-kNN shrinkage:** `{selection['item_knn_parameters'].get('shrinkage', ITEM_KNN_CONFIG['shrinkage'])}`",
+        "- **Item-kNN role:** additional collaborative-filtering comparison; "
+        "MF is the primary collaborative baseline.",
         "",
         "## Runtime and protocol",
         "",

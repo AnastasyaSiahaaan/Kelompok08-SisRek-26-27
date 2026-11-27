@@ -20,9 +20,12 @@ step() {
 }
 
 step "Create clean .venv" python -m venv --clear .venv
-VENV_PYTHON="$ROOT/.venv/bin/python"
-if [[ ! -x "$VENV_PYTHON" ]]; then
-    echo "Virtualenv Python was not created at $VENV_PYTHON" >&2
+if [[ -x "$ROOT/.venv/bin/python" ]]; then
+    VENV_PYTHON="$ROOT/.venv/bin/python"
+elif [[ -x "$ROOT/.venv/Scripts/python.exe" ]]; then
+    VENV_PYTHON="$ROOT/.venv/Scripts/python.exe"
+else
+    echo "Virtualenv Python was not created in .venv" >&2
     exit 1
 fi
 step "Install pinned requirements" "$VENV_PYTHON" -m pip install -r requirements.txt

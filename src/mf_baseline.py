@@ -26,15 +26,8 @@ train["item_id"] = train["item_id"].astype(str)
 user_ids = train["user_id"].drop_duplicates().tolist()
 item_ids = train["item_id"].drop_duplicates().tolist()
 
-user_to_idx = {
-    user_id: index
-    for index, user_id in enumerate(user_ids)
-}
-
-item_to_idx = {
-    item_id: index
-    for index, item_id in enumerate(item_ids)
-}
+user_to_idx = {user_id: index for index, user_id in enumerate(user_ids)}
+item_to_idx = {item_id: index for index, item_id in enumerate(item_ids)}
 
 
 # 3. Membentuk matriks interaksi sparse
@@ -44,8 +37,8 @@ pairs = (
     .mean()
 )
 
-rows = pairs["user_id"].map(user_to_idx).to_numpy()
-cols = pairs["item_id"].map(item_to_idx).to_numpy()
+rows   = pairs["user_id"].map(user_to_idx).to_numpy()
+cols   = pairs["item_id"].map(item_to_idx).to_numpy()
 values = pairs["rating"].astype(float).to_numpy()
 
 R = coo_matrix(
@@ -55,15 +48,13 @@ R = coo_matrix(
 
 
 # 4. Melatih Matrix Factorization dengan TruncatedSVD
-# Nilai n_components dibaca dari config.py (MF_CONFIG).
-# Untuk tuning, ubah MF_CONFIG["n_components"] di config.py
-# sesuai search space: [32, 64, 128].
+# n_components dibaca dari config.py (MF_CONFIG).
+# Dipilih via validation menggunakan tune_hyperparameters.py,
+# berdasarkan NDCG@10 tertinggi.
 n_components = min(MF_CONFIG["n_components"], min(R.shape) - 1)
 
 if n_components < 2:
-    raise ValueError(
-        "Data tidak cukup untuk menjalankan MF/SVD."
-    )
+    raise ValueError("Data tidak cukup untuk menjalankan MF/SVD.")
 
 run_id = make_run_id("mf", {"components": MF_CONFIG["n_components"]})
 print(f"Run ID: {run_id}")
@@ -120,22 +111,16 @@ for user_id in evaluable_users:
         continue
 
     user_index = user_to_idx[user_id]
+    scores     = user_factors[user_index] @ candidate_factors.T
 
-    # Menghitung skor hanya untuk kandidat.
-    scores = user_factors[user_index] @ candidate_factors.T
-
-    # Mengeluarkan item yang sudah muncul di training.
     seen_items = train_seen.get(user_id, set())
-
     seen_positions = [
         candidate_position[item_id]
         for item_id in seen_items
         if item_id in candidate_position
     ]
-
     scores[seen_positions] = -np.inf
 
-    # Mengambil maksimal 10 kandidat yang belum dilihat.
     valid_positions = np.flatnonzero(np.isfinite(scores))
     k = min(10, len(valid_positions))
 
@@ -143,34 +128,20 @@ for user_id in evaluable_users:
         rankings[user_id] = []
         continue
 
-    # Memilih kandidat dengan skor tertinggi tanpa mengurutkan
-    # seluruh daftar kandidat.
     top_positions = valid_positions[
         np.argpartition(scores[valid_positions], -k)[-k:]
     ]
-
-    # Urutan akhir: skor tertinggi, lalu item_id untuk memecahkan seri.
     top_positions = sorted(
         top_positions,
-        key=lambda position: (
-            -scores[position],
-            candidate_item_ids[position],
-        ),
+        key=lambda position: (-scores[position], candidate_item_ids[position]),
     )
 
-    rankings[user_id] = [
-        candidate_item_ids[position]
-        for position in top_positions
-    ]
+    rankings[user_id] = [candidate_item_ids[position] for position in top_positions]
 
 
 # 8. Menyimpan rekomendasi Top-10
 recommendation_rows = [
-    {
-        "user_id": user_id,
-        "rank": rank,
-        "item_id": item_id,
-    }
+    {"user_id": user_id, "rank": rank, "item_id": item_id}
     for user_id, items in rankings.items()
     for rank, item_id in enumerate(items, start=1)
 ]

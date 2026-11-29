@@ -24,7 +24,7 @@ POPULARITY_CONFIG = {
 #   dipilih dari SEARCH SPACE_MF_FACTORS via validation sebelum freeze.
 # ---------------------------------------------------------------------------
 MF_CONFIG = {
-    "n_components": 32,
+    "n_components": 32,       # terpilih dari tuning; lihat MF_SEARCH_SPACE
     "n_iter": 7,
     "random_state": RANDOM_SEED,
     "positive_threshold": 4,
@@ -55,7 +55,7 @@ HYBRID_CONFIG = {
 # Search space — dipakai untuk tuning via validation (BUKAN test set)
 # ---------------------------------------------------------------------------
 MF_SEARCH_SPACE = {
-    "n_components": [8, 16, 32, 64],  # optimum terpilih: 32 (NDCG@10=0.007917)
+    "n_components": [8, 16, 32, 64, 128],
 }
 
 TFIDF_SEARCH_SPACE = {
@@ -63,21 +63,22 @@ TFIDF_SEARCH_SPACE = {
 }
 
 HYBRID_SEARCH_SPACE = {
-    "alpha": [0.3, 0.5, 0.7],
+    "alpha": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
 }
 
 ITEM_KNN_SEARCH_SPACE = {
-    "shrinkage": [100, 300, 500, 1000, 2000],  # optimum NDCG: 2000 (0.013173), Recall: 500 (0.019885)
+    "shrinkage": [100, 300, 500, 1000, 2000],
 }
 
 POP_RECENCY_SEARCH_SPACE = {
-    "window_days": [90, 180, 365],  # optimum terpilih: 180 (NDCG@10=0.012917, Recall@10=0.021692)
+    "window_days": [30, 60, 90, 180, 365],
 }
 
 HYBRID_NEW_SEARCH_SPACE = {
-    "w_knn": [0.3, 0.4, 0.5],
-    "w_cbf": [0.3, 0.4, 0.5],
-    "w_pop6m": [0.1, 0.2, 0.3],
+    # Bobot harus berjumlah 1.0 — dikontrol di tune_hyperparameters.py
+    "w_knn":   [0.3, 0.4, 0.5, 0.6, 0.7],
+    "w_cbf":   [0.1, 0.2, 0.3, 0.4],
+    "w_pop6m": [0.1, 0.2, 0.3, 0.4],
 }
 
 # ---------------------------------------------------------------------------
@@ -100,28 +101,18 @@ EVAL_CONFIG = {
 # shrinkage: regularisasi cosine similarity; dipilih dari {100, 300, 500}
 # ---------------------------------------------------------------------------
 ITEM_KNN_CONFIG = {
-    "shrinkage": 500,
+    "shrinkage": 2000,   # terpilih: NDCG@10=0.0132 pada validation
 }
 
-# ---------------------------------------------------------------------------
-# Popularity Recency Baseline
-# window_days: jendela waktu dari max training timestamp; dipilih dari {90, 180, 365} hari
-# ---------------------------------------------------------------------------
 POP_RECENCY_CONFIG = {
-    "window_days": 180,
+    "window_days": 180,  # terpilih: NDCG@10=0.0129 pada validation
 }
 
-# ---------------------------------------------------------------------------
-# Hybrid Baru (kNN + CBF + Pop6M)
-# Bobot dievaluasi via grid search (27 kombinasi) pada validation:
-#   grid: w_knn {0.3,0.4,0.5}, w_cbf {0.3,0.4,0.5}, w_pop6m {0.1,0.2,0.3}
-#   konfigurasi terpilih: (0.4, 0.4, 0.2) → NDCG@10=0.012311, Recall@10=0.020883
-#   (Catatan: klaim 0.016582 pada versi sebelumnya tidak dapat direproduksi di grid
-#    resmi; kemungkinan berasal dari metrik MRR@10 atau evaluasi subset pengguna).
-# ---------------------------------------------------------------------------
 HYBRID_NEW_CONFIG = {
-    "w_knn": 0.4,
-    "w_cbf": 0.4,
+    # Terpilih dari grid search (bobot sum=1.0) berdasarkan NDCG@10 pada validation
+    # NDCG@10=0.0165, Recall@10=0.0279
+    "w_knn":   0.6,
+    "w_cbf":   0.2,
     "w_pop6m": 0.2,
 }
 

@@ -31,7 +31,6 @@ items = pd.read_csv(
 
 items["item_id"] = items["item_id"].astype(str)
 
-# Kolom teks yang tersedia pada dataset.
 text_columns = [
     column
     for column in [
@@ -46,19 +45,16 @@ text_columns = [
 ]
 
 if not text_columns:
-    raise ValueError(
-        "Tidak ditemukan kolom teks pada items.csv."
-    )
+    raise ValueError("Tidak ditemukan kolom teks pada items.csv.")
 
-# Menggabungkan informasi teks item.
+# Title diberi bobot 3x karena paling deskriptif untuk Musical Instruments
 items["combined_text"] = (
-    items[text_columns]
-    .fillna("")
-    .astype(str)
-    .agg(" ".join, axis=1)
+    (items["title"].fillna("") + " ") * 3
+    + items["categories"].fillna("") + " "
+    + items["features"].fillna("") + " "
+    + items["description"].fillna("")
 )
 
-# Memastikan setiap item hanya memiliki satu baris metadata.
 items = (
     items.drop_duplicates("item_id")
     .reset_index(drop=True)
@@ -66,9 +62,8 @@ items = (
 
 
 # 3. Membentuk representasi TF-IDF
-# Nilai max_features dibaca dari config.py (TFIDF_CONFIG).
-# Untuk tuning, ubah TFIDF_CONFIG["max_features"] di config.py
-# sesuai search space: [50000, 100000].
+# max_features dibaca dari config.py (TFIDF_CONFIG).
+# Dipilih via validation berdasarkan NDCG@10: max_features=100.000
 run_id = make_run_id("tfidf_cbf", {"maxfeat": TFIDF_CONFIG["max_features"]})
 print(f"Run ID: {run_id}")
 print("Membangun representasi TF-IDF item...")
@@ -78,6 +73,7 @@ vectorizer = TfidfVectorizer(
     stop_words=TFIDF_CONFIG["stop_words"],
     min_df=TFIDF_CONFIG["min_df"],
     ngram_range=TFIDF_CONFIG["ngram_range"],
+    sublinear_tf=True,   # log(1+tf) — mengurangi dominasi kata yang terlalu sering muncul
     dtype=np.float32,
 )
 
@@ -90,7 +86,6 @@ item_to_idx = {
 
 
 # 4. Membentuk riwayat positif pengguna dari data training
-# Rating 4 atau 5 dianggap sebagai interaksi positif.
 positive_train = train[train["rating"] >= 4]
 
 user_items = (
@@ -99,7 +94,6 @@ user_items = (
     .to_dict()
 )
 
-# Seluruh interaksi training digunakan untuk menyaring item yang sudah dilihat.
 train_seen = (
     train.groupby("user_id")["item_id"]
     .apply(set)
@@ -128,7 +122,6 @@ rankings = {}
 print("Membuat rekomendasi TF-IDF untuk pengguna evaluasi...")
 
 for user_id in users["user_id"].astype(str):
-    # Mengambil item positif dalam riwayat training pengguna.
     history = [
         item_to_idx[item_id]
         for item_id in user_items.get(user_id, [])
@@ -137,26 +130,18 @@ for user_id in users["user_id"].astype(str):
 
     seen_items = train_seen.get(user_id, set())
 
-    # Pengguna tanpa riwayat positif yang memiliki metadata
-    # tidak dapat dibuatkan profil TF-IDF.
     if not history:
         rankings[user_id] = []
         continue
 
-    # Profil pengguna adalah rata-rata vektor TF-IDF item
-    # positif dalam riwayat training, lalu dinormalisasi.
     profile = normalize(
         np.asarray(X[history].mean(axis=0))
     )
 
-    # Menghitung kemiripan kosinus antara profil pengguna
-    # dan setiap kandidat.
     scores = np.asarray(
         profile @ candidate_matrix.T
     ).ravel()
 
-    # Urutkan berdasarkan skor tertinggi.
-    # item_id digunakan sebagai pemecah seri.
     order = np.lexsort(
         (
             np.array(candidate_ids, dtype=object),
@@ -168,11 +153,8 @@ for user_id in users["user_id"].astype(str):
 
     for position in order:
         item_id = candidate_ids[position]
-
-        # Mengeluarkan item yang sudah muncul dalam data training.
         if item_id not in seen_items:
             recommendations.append(item_id)
-
         if len(recommendations) == 10:
             break
 

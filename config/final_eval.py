@@ -14,9 +14,9 @@ VALIDATION_PATHS = {
 
 # Populate these three values only in W13 after the FinalTest package is opened.
 FINAL_TEST_PATHS = {
-    "interactions": None,
-    "evaluable_users": None,
-    "candidates": None,
+    "interactions": "data/supporting/interactions_test_warm.csv",
+    "evaluable_users": "data/supporting/evaluable_users_test_warm.csv",
+    "candidates": "data/raw/candidate_items_warm.csv",  # pakai yang sudah ada, isinya identik
 }
 
 # The documented digest is the freeze manifest's original file hash.

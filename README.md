@@ -43,7 +43,7 @@ Test set tidak ada di repositori ini.
 | **Popularity** | Item diranking berdasarkan jumlah interaksi positif (rating >= 4) di training |
 | **MF** | TruncatedSVD pada matriks user-item training; skor = dot product faktor user dan item |
 | **TF-IDF CBF** | Profil user dari rata-rata TF-IDF item positif di training; skor = cosine similarity ke kandidat |
-| **Hybrid** | alpha * norm_MF + (1-alpha) * norm_CBF; normalisasi min-max per-user; alpha=0.5 |
+| **Hybrid** | Reciprocal Rank Fusion (RRF) atas peringkat MF dan TF-IDF CBF: s(u,c) = alpha/(k+rank_MF) + (1-alpha)/(k+rank_CBF); k=60, alpha=0.5 |
 
 Semua model mengeluarkan item yang ada di training user sebelum memilih Top-10.
 
@@ -255,7 +255,7 @@ python scripts/check_user_groups.py       # distribusi kelompok
 ```powershell
 python scripts/sanity_check_baselines.py
 python -m pytest -q
-# 12 passed
+# 30 passed
 ```
 
 Test mencakup metrik Recall/NDCG/HitRate/MRR, definisi kelompok user,
@@ -359,7 +359,7 @@ Item-kNN shrinkage, Pop Recency window_days, Hybrid New 3-way grid) tercatat di 
 
 ---
 
-## 13. Keputusan Pra-FinalTest
+## 14. Keputusan Pra-FinalTest
 
 Lihat `docs/FREEZE_CONFIG.md` untuk:
 - Hyperparameter final yang di-freeze

@@ -172,6 +172,8 @@ python src/tfidf_cbf_baseline.py
 python src/hybrid_baseline.py
 ```
 
+**Catatan klarifikasi:** `src/hybrid_baseline.py` di atas adalah implementasi Hybrid lama dengan normalisasi min-max. Ini bukan Hybrid untuk hasil FinalTest beku; runner final menggunakan RRF k=60, alpha=0.5 melalui `scripts/run_final_eval.py`. Orchestrator pada Bagian 12 mereproduksi pipeline CP2/validation, bukan FinalTest.
+
 ### 8c. Tambahkan HitRate/MRR untuk Hybrid (dan model lain yang perlu)
 
 ```powershell

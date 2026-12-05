@@ -1,0 +1,46 @@
+{
+  "commit": "5bfc9ab3cb888371d8f53cd7e12930df7e9cf697",
+  "completed_at_utc": "2026-12-04T08:36:29.690616+00:00",
+  "input_sha256": {
+    "candidates": {
+      "crlf_sha256": "05f309f5c2f4693292e0a4eaba258b03454783af8f27b518d9087463430bb651",
+      "lf_sha256": "eeddfd1a11d8ecc1e76506f8c0f6c19c533ee4d4cbd80bb6629dd85993864153"
+    },
+    "evaluable_users": {
+      "crlf_sha256": "d6a448699f65d0ba4279bfc7f7463337bd5020a9b96fc63f10b2ac8bdf821e32",
+      "lf_sha256": "54de21f33662d22596345e1f53689e9cddf25899c7ac19f7b1bee2d0ce72dc5c"
+    },
+    "items": {
+      "crlf_sha256": "18f0dfd34d8ab4eb4e9dfbe05ca63f843e6ea5cd2ace0f7d04ec3c18f35d83a7",
+      "lf_sha256": "982e625982545e9dc705fc1e7295dc86d4505b726917cdbab7d3833e0b674768"
+    },
+    "split_interactions": {
+      "crlf_sha256": "d9f6bcce051b9e87b0a8c84bacf388358ec67746eb2b7d93975653b63223249a",
+      "lf_sha256": "65d52e676414e1f98561d3623a9a100b1f0852744ab0fd1bee2e45cf10731188"
+    },
+    "training": {
+      "crlf_sha256": "0ced9279cd038166e145e9aaee398ac179e7c8c4e2b3a37a09d272b055909629",
+      "lf_sha256": "27e2d435d98344769bea0f89f949418a6f269c51dcfefa9b59bbbe5910826313"
+    }
+  },
+  "outputs_sha256": {
+    "coverage.csv": "01c3b03a6a4c097c2c9d8d8a2e1c48d436660220585b430fb11612e4fca4f2c2",
+    "error_analysis.csv": "5006ca38d732eb04aa08b1f1f5f9080551089c3fd6211398d88b1fb6a1d0c4d3",
+    "error_examples_top10.csv": "66ec78b7e2108c4a57d8da77069307a87d1d64cc1586183c2a31f2f614946047",
+    "group_metrics_ci.csv": "23728dab508a1189b5a3e3c9e3a403d3f1e6ff2510d2baf50d424eda24aa8ebb",
+    "overall_metrics.csv": "2cc944217ce6fcde5b4f1905e6e103c0ce9a8dc9f9c5cfff16326f349b280417",
+    "paired_differences_ci.csv": "9ad4250fbb2e25e58ba848606de1d5b6564cf1c998770849de95a0b2d5e3e5ea",
+    "per_user_metrics.csv": "6fe16d5525a55660c7c5bce7cc55d234fd0796454bab8baaf670adbf2dc24987"
+  },
+  "packages": {
+    "Python": "3.13.7",
+    "numpy": "2.4.2",
+    "pandas": "3.0.0",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.0"
+  },
+  "seed": 42,
+  "split": "test",
+  "status": "complete",
+  "tag": "freeze-v1"
+}

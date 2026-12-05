@@ -1,0 +1,11 @@
+measure,count,reason
+split_interactions,19760,all rows in the selected split
+relevant_rating_ge_4,15969,selected relevance threshold
+evaluable_users,7950,configured split-specific evaluable user list
+warm_candidates,22753,shared warm candidate universe
+relevant_interactions_below_relevance_threshold,3791,below relevance threshold
+relevant_interactions_user_outside_training,0,user outside training
+relevant_interactions_user_not_evaluable,417,user not evaluable
+relevant_interactions_item_outside_training_or_candidate_universe,0,item outside training or candidate universe
+relevant_interactions_item_seen_in_training,0,item seen in training
+relevant_interactions_eligible_relevant_interaction,15552,eligible relevant interaction

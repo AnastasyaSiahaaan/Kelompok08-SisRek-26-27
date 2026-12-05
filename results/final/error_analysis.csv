@@ -1,0 +1,19 @@
+analysis,activity_group,model,users,count,proportion,target_interactions
+users_without_hit,Low,Popularity,4399,4246,0.9652193680381905,
+users_without_hit,Low,MF,4399,4301,0.9777222095930893,
+users_without_hit,Low,Item-kNN,4399,4255,0.9672652875653558,
+users_without_hit,Low,TF-IDF CBF,4399,4335,0.9854512389179358,
+users_without_hit,Low,Hybrid,4399,4298,0.9770402364173676,
+item_knn_unreachable_targets,Low,Item-kNN,4399,28,0.006365082973403046,28.0
+users_without_hit,Medium,Popularity,1399,1361,0.9728377412437456,
+users_without_hit,Medium,MF,1399,1371,0.9799857040743388,
+users_without_hit,Medium,Item-kNN,1399,1358,0.9706933523945676,
+users_without_hit,Medium,TF-IDF CBF,1399,1373,0.9814152966404575,
+users_without_hit,Medium,Hybrid,1399,1358,0.9706933523945676,
+item_knn_unreachable_targets,Medium,Item-kNN,1399,12,0.008577555396711936,12.0
+users_without_hit,High,Popularity,2152,2087,0.9697955390334573,
+users_without_hit,High,MF,2152,2110,0.9804832713754646,
+users_without_hit,High,Item-kNN,2152,2074,0.9637546468401487,
+users_without_hit,High,TF-IDF CBF,2152,2113,0.9818773234200744,
+users_without_hit,High,Hybrid,2152,2095,0.9735130111524164,
+item_knn_unreachable_targets,High,Item-kNN,2152,29,0.013475836431226766,29.0
